@@ -1,5 +1,5 @@
 import { distanceDRules } from "./distance-d-rules";
-import { pFairnessRules } from "./p-fairness-rules";
+import { pFairnessRules } from "./k-limited-packing-rules";
 import type { ProblemDefinition } from "./types";
 
 export const problems: ProblemDefinition[] = [

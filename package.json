@@ -1,5 +1,5 @@
 {
-  "name": "p-fairness",
+  "name": "token-reconfiguration",
   "private": true,
   "scripts": {
     "dev": "vite",
