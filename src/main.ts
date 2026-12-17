@@ -14,6 +14,8 @@ import {
 } from "./grid";
 import type { ColorHints, InteractionMode, TokenReconfigurationApp, ProblemDefinition, SerializedProblemContext } from "./types";
 
+const SCENARIO_PARAMETER = "scenario";
+
 function bootstrap(): void {
     const scenarioSelect = document.getElementById("scenarioSelect") as HTMLSelectElement;
     const problemSelect = document.getElementById("problemSelect") as HTMLSelectElement;
@@ -259,6 +261,41 @@ function bootstrap(): void {
         configurationPanel.invalidate();
     }
 
+    // The address names the open scenario, so that a single one can be linked to
+    // from outside: `?scenario=3lp_sat`. It names an id rather than a position for
+    // the same reason a saved file does — the list gets reordered, links do not.
+    function openLinkedScenario(): void {
+        const linkedId = new URLSearchParams(window.location.search).get(SCENARIO_PARAMETER);
+        const linkedIndex = linkedId ? scenarios.findIndex(scenario => scenario.id === linkedId) : 0;
+        const index = Math.max(linkedIndex, 0);
+
+        scenarioSelect.value = String(index);
+        loadScenario(index);
+
+        // Said rather than passed over, or a mistyped link would look like an app
+        // that opened empty for no reason.
+        if (linkedIndex === -1) {
+            currentApp?.setStatus(`There is no scenario "${linkedId}". Pick one from the Scenario menu.`);
+        }
+    }
+
+    // Keeps the address telling the truth after another scenario is picked, which
+    // also makes it the link to share. Replaced rather than pushed: the app does
+    // not listen for Back, so an extra history entry would change the address and
+    // leave the board as it was.
+    function linkToScenario(index: number): void {
+        const url = new URL(window.location.href);
+
+        // The first scenario is what the bare address opens anyway.
+        if (index === 0) {
+            url.searchParams.delete(SCENARIO_PARAMETER);
+        } else {
+            url.searchParams.set(SCENARIO_PARAMETER, scenarios[index].id);
+        }
+
+        window.history.replaceState(window.history.state, "", url);
+    }
+
     // Saved files name a problem by id rather than by position, so a reordered
     // problem list still opens them under the problem they were saved with. The
     // scenario picker leans on the same match for the same reason.
@@ -294,8 +331,9 @@ function bootstrap(): void {
     });
 
     scenarioSelect.addEventListener("change", event => {
-        const target = event.target as HTMLSelectElement;
-        loadScenario(Number.parseInt(target.value, 10));
+        const index = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+        loadScenario(index);
+        linkToScenario(index);
     });
 
     repulsionToggle.addEventListener("change", () => {
@@ -438,7 +476,6 @@ function bootstrap(): void {
         currentApp.undo();
     });
 
-    scenarioSelect.value = "0";
     problemSelect.value = "0";
     renderProblem();
     renderLayoutOptions();
@@ -462,7 +499,7 @@ function bootstrap(): void {
     snapToGridToggle.checked = false;
     syncGridSpacingInput();
     gridSpacingInput.value = String(gridSpacing);
-    loadScenario(0);
+    openLinkedScenario();
 }
 
 if (document.readyState === "loading") {
