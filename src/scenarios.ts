@@ -6,6 +6,9 @@ import _3lp_sat2 from "./scenarios/3lp_sat2.json";
 import _4lp_and_gadget from "./scenarios/4lp_and_gadget.json";
 import _4lp_or_gadget from "./scenarios/4lp_or_gadget.json";
 import _3lp_connected_gadgets from "./scenarios/3lp_connected_gadgets.json";
+import _4lp_ncl_graph from "./scenarios/4lp_ncl_graph.json";
+import _4lp_ncl_graph_small from "./scenarios/4lp_ncl_graph_small.json";
+import _4lp_ncl_graph_hard from "./scenarios/4lp_ncl_graph_hard.json";
 import type { Scenario } from "./types";
 
 // The bundled scenarios live as JSON rather than as TypeScript literals: they
@@ -79,6 +82,50 @@ const drawnScenarios: Scenario[] = [
         id: "3lp_connected_gadgets",
         name: "3-Limited Packing | Connected gadgets",
         description: "Goal: Move the top token to the vertex marked with a blue square. The two OR gadgets on the sides have to let it through. You are not allowed to add tokens or change the given graph.",
+    },
+    // A whole constraint graph: a triangular prism with three ORs on top and
+    // three ANDs below. Every edge of the prism is one movable token shared by
+    // the two gadgets it joins:
+    // - Top ring: an edge between every two ORs, the third one going around.
+    // - Bottom ring: the same for the ANDs, joining their inputs.
+    // - Spokes: each OR's output is also the output of the AND below it.
+    // A token standing next to a gadget is an edge pointing away from it. A spoke
+    // can stand at its AND only while both of that AND's inputs stand at the other
+    // two, so at most one spoke is down at a time. To bring the right one down,
+    // the left one has to go back up, which needs room at its OR, and the bottom
+    // ring has to turn. The shortest solution takes 6 moves, and 52
+    // configurations are reachable.
+    {
+        ..._4lp_ncl_graph,
+        id: "4lp_ncl_graph",
+        name: "4-Limited Packing | NCL constraint graph",
+        description: "Goal: Get a token onto the vertex marked with a blue square. Three OR gadgets (top) and three AND gadgets (bottom) share their movable tokens. You are not allowed to add tokens or change the given graph.",
+    },
+    // The next two also join an AND's input (a red edge, weight 1) to an OR (a
+    // blue edge, weight 2). NCL allows that through its red-blue conversion
+    // gadget; here nothing is needed, because a token carries no weight. Both were
+    // picked by searching every choice of ANDs and ORs on their graph for the
+    // longest shortest solution, and in both some token has to move away and
+    // later come back.
+    // The complete graph on four vertices: an AND on the left and on the right, an
+    // OR between them and an OR below. The token between the right AND and the
+    // lower OR has to make the detour. The shortest solution takes 8 moves, and 15
+    // configurations are reachable.
+    {
+        ..._4lp_ncl_graph_small,
+        id: "4lp_ncl_graph_small",
+        name: "4-Limited Packing | Small NCL graph",
+        description: "Goal: Get a token onto the vertex marked with a blue square. Two AND gadgets (left and right) and two OR gadgets (middle and bottom) share their movable tokens. You are not allowed to add tokens or change the given graph.",
+    },
+    // The triangular prism again, now with the ANDs and ORs mixed. From left to
+    // right: an OR; an OR above an AND; two ANDs joined by their outputs; an OR.
+    // Three tokens have to move away and come back. The shortest solution takes 15
+    // moves, the most possible from anywhere among the 35 reachable configurations.
+    {
+        ..._4lp_ncl_graph_hard,
+        id: "4lp_ncl_graph_hard",
+        name: "4-Limited Packing | Harder NCL graph",
+        description: "Goal: Get a token onto the vertex marked with a blue square. Three AND gadgets and three OR gadgets share their movable tokens, and some tokens have to move away and come back. You are not allowed to add tokens or change the given graph.",
     },
 ];
 
