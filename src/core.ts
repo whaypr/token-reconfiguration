@@ -71,6 +71,8 @@ type AppUndoSnapshot = {
 
 type SvgSelection = Selection<SVGSVGElement, unknown, null, undefined>;
 
+const VERTEX_RADIUS = 20;
+
 // The side of the square drawn under a marked vertex. A vertex is r=20, so 44
 // leaves it a visible border of blue on every side instead of a square the
 // circle hides almost entirely.
@@ -165,6 +167,21 @@ export function createTokenReconfigurationApp({
         .attr("aria-hidden", "true")
         .style("pointer-events", "none");
     const linkLayer = graphViewport.append("g").attr("class", "link-layer");
+    // The head every edge wears under a problem whose edges have a direction.
+    // Its tip sits exactly at the line's end, so where the line stops is where
+    // the arrow points — positionLinks decides that.
+    linkLayer.append("defs").append("marker")
+        .attr("id", "link-arrow")
+        .attr("viewBox", "0 0 10 10")
+        .attr("refX", 10)
+        .attr("refY", 5)
+        .attr("markerWidth", 12)
+        .attr("markerHeight", 12)
+        .attr("markerUnits", "userSpaceOnUse")
+        .attr("orient", "auto")
+        .append("path")
+        .attr("class", "link-arrowhead")
+        .attr("d", "M 0 0 L 10 5 L 0 10 z");
     // Its own layer, below the vertices, because the mark is meant to sit under a
     // vertex rather than on it. Below the links as well would let a square punch a
     // hole through the edges running into the vertex it marks.
@@ -807,6 +824,9 @@ export function createTokenReconfigurationApp({
             );
 
         positionNodeHighlights();
+        // A mark changes how wide the drawing of its vertex is, which is where
+        // an arrow into it has to stop.
+        positionLinks();
     }
 
     function positionNodeHighlights(): void {
@@ -960,12 +980,43 @@ export function createTokenReconfigurationApp({
             .text(`to ${String(target.id)}`);
     }
 
-    function positionGraphElements(): void {
+    // Undirected edges run centre to centre and the vertices cover their ends.
+    // A directed edge has to stop short instead, or its arrowhead would be drawn
+    // under the vertex it points at — or under the goal square, which is wider
+    // than the vertex and lies above the edges.
+    function positionLinks(): void {
+        const directed = currentProblem.directedEdges === true;
+
         linkLayer.selectAll<SVGLineElement, GraphLink>(".link")
-            .attr("x1", d => (d.source as GraphNode).x)
-            .attr("y1", d => (d.source as GraphNode).y)
-            .attr("x2", d => (d.target as GraphNode).x)
-            .attr("y2", d => (d.target as GraphNode).y);
+            .classed("is-directed", directed)
+            .attr("marker-end", directed ? "url(#link-arrow)" : null)
+            .each(function (d) {
+                const source = d.source as GraphNode;
+                const target = d.target as GraphNode;
+                const dx = target.x - source.x;
+                const dy = target.y - source.y;
+                const length = Math.hypot(dx, dy);
+                let shortening = 0;
+
+                if (directed && length > 0) {
+                    // How far out from the target's centre the drawing of the
+                    // target ends along this edge: the circle, or the square's
+                    // edge if it is marked. A little gap past that for the tip.
+                    const along = Math.max(Math.abs(dx), Math.abs(dy)) / length;
+                    const square = target.highlighted ? HIGHLIGHT_SQUARE_SIZE / 2 / along : 0;
+                    shortening = Math.min(Math.max(VERTEX_RADIUS, square) + 3, length / 2);
+                }
+
+                d3.select(this)
+                    .attr("x1", source.x)
+                    .attr("y1", source.y)
+                    .attr("x2", target.x - (length > 0 ? dx / length * shortening : 0))
+                    .attr("y2", target.y - (length > 0 ? dy / length * shortening : 0));
+            });
+    }
+
+    function positionGraphElements(): void {
+        positionLinks();
 
         nodeLayer.selectAll<SVGCircleElement, ForceNodeDatum>(".node")
             .attr("cx", d => d.x)
@@ -1149,7 +1200,7 @@ export function createTokenReconfigurationApp({
             .join(
                 enter => enter.append("circle")
                     .attr("class", "node")
-                    .attr("r", 20),
+                    .attr("r", VERTEX_RADIUS),
                 update => update,
                 exit => exit.remove(),
             );
@@ -1273,6 +1324,8 @@ export function createTokenReconfigurationApp({
         parameter = nextParameter;
         graph.setParameter(nextParameter);
         syncParameterInput(nextProblem, nextParameter);
+        // Whether edges are arrows belongs to the problem, not to the graph.
+        positionLinks();
         refreshTokenMoveSelectionState();
         refreshOverlayState();
         updateNodeClasses();

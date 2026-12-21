@@ -19,11 +19,12 @@ export type SearchHalt = "complete" | "state-limit" | "depth-limit" | "time-limi
 export interface ConfigurationRecord {
     key: ConfigurationKey;
     occupancy: Occupancy;
-    // How many single token moves the start lies away. The move relation is
-    // symmetric — a slide from an occupied u to an empty neighbour v leaves the
+    // How many single token moves the start lies away. When moves are
+    // reversible — a slide from an occupied u to an empty neighbour v leaves the
     // very same configuration of tokens that a slide back from v to u would
-    // produce, and validity is read off that configuration — so this one number
-    // is the distance to the start in both directions.
+    // produce, and validity is read off that configuration — this one number is
+    // the distance to the start in both directions. Under one-way moves it is
+    // the distance in the direction the search went.
     depth: number;
     // One configuration that reaches this one in a single move. Enough to walk
     // a shortest path back to the start without storing every route.
@@ -50,14 +51,26 @@ export const DEFAULT_SPACE_LIMITS: ConfigurationSpaceLimits = {
     maxMilliseconds: 1500,
 };
 
+// How the moves the search follows relate to legal moves.
+// - "reversible": every move can be undone, so one found in either direction is
+//   a legal move both ways. Every problem without directed edges is like this.
+// - "forward": moves are one-way and the search follows them.
+// - "backward": moves are one-way and the search runs against them, from a goal
+//   towards the configurations that can reach it.
+export type MoveOrientation = "reversible" | "forward" | "backward";
+
 export interface ConfigurationSpaceOptions {
     start: Occupancy;
-    // Every configuration one legal move away from the given one. Supplied from
-    // outside so this file never has to know what a rule is — and so what the
-    // picture shows is produced by the same rules the canvas enforces.
+    // Every configuration the search steps to from the given one: one legal move
+    // away, or under "backward" one legal move before it. Supplied from outside
+    // so this file never has to know what a rule is — and so what the picture
+    // shows is produced by the same rules the canvas enforces.
     successorsOf(occupancy: Occupancy): Occupancy[];
     makeKey(occupancy: Occupancy): ConfigurationKey;
     limits?: Partial<ConfigurationSpaceLimits>;
+    // Absent means "reversible", which is what every search assumed before
+    // directed edges existed.
+    orientation?: MoveOrientation;
 }
 
 /**
@@ -75,13 +88,18 @@ export class ConfigurationExplorer {
 
     // Kept as a flat list because it is what a renderer wants to draw, and in
     // discovery order so the lines do not shuffle between two redraws of the
-    // same search.
+    // same search. Under one-way moves each edge runs the way its move goes,
+    // whichever way the search found it.
     readonly edges: Array<{ from: ConfigurationKey; to: ConfigurationKey }> = [];
 
     private readonly byKey = new Map<ConfigurationKey, ConfigurationRecord>();
-    private readonly neighbours = new Map<ConfigurationKey, ConfigurationKey[]>();
+    // Where one legal move leads from a configuration, and where one leads into
+    // it from. Under reversible moves the two hold the same keys.
+    private readonly outgoing = new Map<ConfigurationKey, ConfigurationKey[]>();
+    private readonly incoming = new Map<ConfigurationKey, ConfigurationKey[]>();
     // An edge found twice — from both ends — is one edge in the picture.
     private readonly seenEdges = new Set<string>();
+    private readonly orientation: MoveOrientation;
     // Discovery order, and the reason a move costs nothing to follow: the queue
     // outlives each time slice, so the search resumes exactly where it stopped.
     private readonly queue: ConfigurationKey[] = [];
@@ -93,7 +111,8 @@ export class ConfigurationExplorer {
     private readonly successorsOf: (occupancy: Occupancy) => Occupancy[];
     private readonly makeKey: (occupancy: Occupancy) => ConfigurationKey;
 
-    constructor({ start, successorsOf, makeKey, limits }: ConfigurationSpaceOptions) {
+    constructor({ start, successorsOf, makeKey, limits, orientation = "reversible" }: ConfigurationSpaceOptions) {
+        this.orientation = orientation;
         this.limits = { ...DEFAULT_SPACE_LIMITS, ...limits };
         this.successorsOf = successorsOf;
         this.makeKey = makeKey;
@@ -143,8 +162,14 @@ export class ConfigurationExplorer {
         return [...this.byKey.values()];
     }
 
-    neighboursOf(key: ConfigurationKey): ConfigurationKey[] {
-        return this.neighbours.get(key) ?? [];
+    /** Recorded configurations one legal move after this one. */
+    movesFrom(key: ConfigurationKey): ConfigurationKey[] {
+        return this.outgoing.get(key) ?? [];
+    }
+
+    /** Recorded configurations one legal move before this one. */
+    movesInto(key: ConfigurationKey): ConfigurationKey[] {
+        return this.incoming.get(key) ?? [];
     }
 
     /**
@@ -202,7 +227,7 @@ export class ConfigurationExplorer {
                 const neighbourKey = this.makeKey(occupancy);
 
                 if (this.byKey.has(neighbourKey)) {
-                    this.addEdge(record.key, neighbourKey);
+                    this.addSearchEdge(record.key, neighbourKey);
                     continue;
                 }
 
@@ -213,7 +238,7 @@ export class ConfigurationExplorer {
                 }
 
                 this.record(neighbourKey, occupancy, record.depth + 1, record.key);
-                this.addEdge(record.key, neighbourKey);
+                this.addSearchEdge(record.key, neighbourKey);
                 this.queue.push(neighbourKey);
                 this.deepest = Math.max(this.deepest, record.depth + 1);
             }
@@ -236,10 +261,11 @@ export class ConfigurationExplorer {
     }
 
     /**
-     * Shortest distance to any of `seeds`, over the configurations already
-     * recorded. Multi-source and run backwards from the goals, which is what
-     * turns "how many moves are left from here" into one number per
-     * configuration rather than one search per configuration.
+     * Shortest number of legal moves to any of `seeds`, over the configurations
+     * already recorded. Multi-source and run backwards from the goals — along
+     * moves INTO each configuration — which is what turns "how many moves are
+     * left from here" into one number per configuration rather than one search
+     * per configuration.
      *
      * Only ever spans recorded configurations, so a truncated search gives a
      * distance for the part of the component it managed to reach and says
@@ -260,10 +286,10 @@ export class ConfigurationExplorer {
             const key = queue[cursor];
             const distance = distances.get(key)!;
 
-            for (const neighbour of this.neighboursOf(key)) {
-                if (distances.has(neighbour)) continue;
-                distances.set(neighbour, distance + 1);
-                queue.push(neighbour);
+            for (const earlier of this.movesInto(key)) {
+                if (distances.has(earlier)) continue;
+                distances.set(earlier, distance + 1);
+                queue.push(earlier);
             }
         }
 
@@ -291,20 +317,39 @@ export class ConfigurationExplorer {
 
     private record(key: ConfigurationKey, occupancy: Occupancy, depth: number, parentKey: ConfigurationKey | null): void {
         this.byKey.set(key, { key, occupancy, depth, parentKey });
-        this.neighbours.set(key, this.neighbours.get(key) ?? []);
+        this.outgoing.set(key, this.outgoing.get(key) ?? []);
+        this.incoming.set(key, this.incoming.get(key) ?? []);
+    }
+
+    // `expanded` is the configuration the search stood on and `reached` the one
+    // it stepped to. Searching backwards, that step was a legal move the other way.
+    private addSearchEdge(expanded: ConfigurationKey, reached: ConfigurationKey): void {
+        if (this.orientation === "backward") {
+            this.addEdge(reached, expanded);
+        } else {
+            this.addEdge(expanded, reached);
+        }
     }
 
     private addEdge(from: ConfigurationKey, to: ConfigurationKey): void {
         if (from === to) return;
 
-        const edgeKey = from < to ? `${from}|${to}` : `${to}|${from}`;
+        const reversible = this.orientation === "reversible";
+        const edgeKey = !reversible || from < to ? `${from}|${to}` : `${to}|${from}`;
 
         if (this.seenEdges.has(edgeKey)) return;
 
         this.seenEdges.add(edgeKey);
         this.edges.push({ from, to });
-        this.neighbours.get(from)?.push(to);
-        this.neighbours.get(to)?.push(from);
+        this.outgoing.get(from)?.push(to);
+        this.incoming.get(to)?.push(from);
+
+        // Found from one end, a reversible move is a legal move from the other
+        // end too, even before the search gets round to expanding it.
+        if (reversible) {
+            this.outgoing.get(to)?.push(from);
+            this.incoming.get(from)?.push(to);
+        }
     }
 
     // The first limit hit is the one reported: a search that ran out of

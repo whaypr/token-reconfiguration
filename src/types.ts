@@ -98,6 +98,10 @@ export interface ProblemDefinition {
     maxParameter: number;
     parameterStep: number;
     rules: ProblemRules;
+    // A token may slide only from an edge's source to its target, and edges are
+    // drawn as arrows. Absent means every slide can be undone by sliding back,
+    // which the configuration search relies on unless it is told otherwise.
+    directedEdges?: boolean;
 }
 
 // `highlighted` is optional for the same reason `problem` is below: a file

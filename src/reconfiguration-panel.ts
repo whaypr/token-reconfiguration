@@ -324,12 +324,18 @@ export function createReconfigurationPanel({
 
         // A separate probe gives each direction an independent hypothetical
         // board, even though both ultimately query exactly the same problem rules.
+        // Reversible moves let the goal side step forwards like the start side;
+        // one-way moves have to be walked back from the goal instead.
         const reverseProbe = createConfigurationProbe({ ...board, occupancy: marked });
+        const oneWay = board.problem.directedEdges === true;
         const fromGoal = new ConfigurationExplorer({
             start: marked,
-            successorsOf: occupancy => reverseProbe.successorsOf(occupancy),
+            successorsOf: oneWay
+                ? occupancy => reverseProbe.predecessorsOf(occupancy)
+                : occupancy => reverseProbe.successorsOf(occupancy),
             makeKey: occupancy => makeOccupancyKey(occupancy, reverseProbe.compareIds),
             limits: GOAL_SEARCH_LIMITS,
+            orientation: oneWay ? "backward" : "reversible",
         });
         routeSearch = new SolutionRouteSearch(explorer, fromGoal);
     }
@@ -373,6 +379,7 @@ export function createReconfigurationPanel({
             successorsOf: occupancy => activeProbe.successorsOf(occupancy),
             makeKey: occupancy => makeOccupancyKey(occupancy, activeProbe.compareIds),
             limits: hasExplicitTarget ? GOAL_SEARCH_LIMITS : undefined,
+            orientation: board.problem.directedEdges ? "forward" : "reversible",
         });
 
         goalKeys = [];
@@ -480,6 +487,11 @@ export function createReconfigurationPanel({
      * not called dead ends: in an undirected move graph they may lead back to
      * the goal through another state. Their displayed depth is their depth in
      * this presentation tree, not a claim that the selected route is shortest.
+     *
+     * States are attached only along legal moves out of an attached state, so
+     * every parent-to-child step in the tree is a move the board could make.
+     * Under one-way moves that leaves out goal-side states the start cannot
+     * reach, which is the truth about them.
      */
     function recordsForTree(): ConfigurationRecord[] {
         if (!explorer) return [];
@@ -507,8 +519,8 @@ export function createReconfigurationPanel({
         for (let cursor = 0; cursor < queue.length; cursor += 1) {
             const parent = rooted.get(queue[cursor])!;
             const neighbours = [
-                ...explorer.neighboursOf(parent.key),
-                ...(routeSearch?.fromGoal.neighboursOf(parent.key) ?? []),
+                ...explorer.movesFrom(parent.key),
+                ...(routeSearch?.fromGoal.movesFrom(parent.key) ?? []),
             ];
 
             for (const key of neighbours) {
@@ -817,7 +829,7 @@ export function createReconfigurationPanel({
 
                 if (distance === 0) break;
 
-                cursor = explorer.neighboursOf(cursor).find(key => distancesToGoal.get(key) === distance - 1) ?? null;
+                cursor = explorer.movesFrom(cursor).find(key => distancesToGoal.get(key) === distance - 1) ?? null;
             }
         }
 

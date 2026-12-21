@@ -31,6 +31,12 @@ export interface ConfigurationProbe {
     compareIds(left: NodeId, right: NodeId): number;
     /** Every configuration one legal token slide away, as occupancies. */
     successorsOf(occupancy: Occupancy): Occupancy[];
+    /**
+     * Every configuration from which one legal slide leads to this one. The same
+     * set as `successorsOf` whenever every slide can be undone; it differs only
+     * under a problem whose edges have a direction.
+     */
+    predecessorsOf(occupancy: Occupancy): Occupancy[];
     /** Whether the rules would accept this configuration at all. */
     isValid(occupancy: Occupancy): boolean;
     vertexCount: number;
@@ -80,6 +86,15 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
         return [...occupancy].sort(compareIds);
     }
 
+    // Both ends of every edge, whatever its direction: a slide into a vertex can
+    // only have come from a vertex next to it, and which of those were legal is
+    // the rules' question, not this map's.
+    const touching = new Map<NodeId, NodeId[]>(reading.nodeIds.map(id => [id, []]));
+    for (const link of reading.links) {
+        touching.get(link.source)?.push(link.target);
+        touching.get(link.target)?.push(link.source);
+    }
+
     return {
         compareIds,
         successorsOf(occupancy: Occupancy): Occupancy[] {
@@ -104,6 +119,33 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
             }
 
             return successors;
+        },
+        predecessorsOf(occupancy: Occupancy): Occupancy[] {
+            const predecessors: Occupancy[] = [];
+
+            for (const arrivedAt of occupancy) {
+                const others = occupancy.filter(nodeId => compareIds(nodeId, arrivedAt) !== 0);
+
+                for (const cameFrom of touching.get(arrivedAt) ?? []) {
+                    if (others.some(nodeId => compareIds(nodeId, cameFrom) === 0)) continue;
+
+                    // Put the token back where it might have come from, then ask
+                    // the rules whether that board is legal and whether the slide
+                    // from it is. Deriving it here instead would give the search
+                    // a second definition of a legal move.
+                    const before = [...others, cameFrom];
+                    const tokens = tokensFor(before);
+                    if (!probe.isConfigurationValid(tokens, reading.parameter)) continue;
+
+                    probe.tokens = tokens;
+                    const mover = tokens[tokens.length - 1];
+                    if (probe.getLegalMoveTargets(mover.id, reading.parameter).some(nodeId => compareIds(nodeId, arrivedAt) === 0)) {
+                        predecessors.push(sorted(before));
+                    }
+                }
+            }
+
+            return predecessors;
         },
         isValid(occupancy: Occupancy): boolean {
             return probe.isConfigurationValid(tokensFor(occupancy), reading.parameter);

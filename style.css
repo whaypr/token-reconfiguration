@@ -783,6 +783,19 @@ svg:active {
     stroke-width: 2px;
 }
 
+/* A directed edge stops short of its target, so nothing covers it: drawn as
+   faint as an undirected one it would read as thinner, and its head would be
+   lost. */
+.link.is-directed {
+    stroke: #777;
+    stroke-opacity: 0.9;
+}
+
+.link-arrowhead {
+    fill: #777;
+    fill-opacity: 0.9;
+}
+
 /* The square under a vertex the reader marked by hand. It sits between the links
    and the vertices, and takes no pointer events: a mark is something you look at,
    and every gesture on it belongs to the vertex it stands under. */
