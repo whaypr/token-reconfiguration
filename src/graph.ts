@@ -219,12 +219,14 @@ export class Graph {
             return false;
         }
 
-        const tokenId = `t${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        const proposedTokens = [...this.tokens, { id: tokenId, nodeId }];
-
-        if (!this.isConfigurationValid(proposedTokens, parameter)) {
+        // The problem decides whether a token may be placed here. For a packing
+        // that means the board must stay legal; for a domination it does not,
+        // because a dominating set is built up from a board that is not one yet.
+        if (!this.canPlaceTokenAtNode(nodeId, this.tokens, parameter)) {
             return false;
         }
+
+        const tokenId = `t${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
         this.tokens.push({ id: tokenId, nodeId });
         return true;

@@ -1,5 +1,6 @@
 import { distanceDRules } from "./distance-d-rules";
 import { directedDistanceDRules } from "./directed-distance-d-rules";
+import { kTupleDominationRules } from "./k-tuple-domination-rules";
 import { pFairnessRules } from "./k-limited-packing-rules";
 import type { ProblemDefinition } from "./types";
 
@@ -14,6 +15,17 @@ export const problems: ProblemDefinition[] = [
         maxParameter: 10,
         parameterStep: 1,
         rules: pFairnessRules,
+    },
+    {
+        id: "k-tuple-dominating-set",
+        name: "k-Tuple Dominating Set",
+        parameterLabel: "k",
+        parameterDescription: "Minimum tokens in every closed neighborhood",
+        defaultParameter: 1,
+        minParameter: 1,
+        maxParameter: 10,
+        parameterStep: 1,
+        rules: kTupleDominationRules,
     },
     {
         id: "distance-d-independent-set",
