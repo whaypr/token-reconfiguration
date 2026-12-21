@@ -1,6 +1,8 @@
 import d3is_reconfigure from "./scenarios/d3is_reconfigure.json";
+import _2lp_ladder from "./scenarios/2lp_ladder.json";
 import _2lp_reconfigure from "./scenarios/2lp_reconfigure.json";
 import _2lp_blockAccess from "./scenarios/2lp_blockAccess.json";
+import _2lp_path_lock from "./scenarios/2lp_path_lock.json";
 import _3lp_sat from "./scenarios/3lp_sat.json";
 import _3lp_sat2 from "./scenarios/3lp_sat2.json";
 import _4lp_and_gadget from "./scenarios/4lp_and_gadget.json";
@@ -29,6 +31,17 @@ const drawnScenarios: Scenario[] = [
         name: "Distance-3 Independent Set | Move tokens",
         description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
     },
+    // The example of the thesis introduction (Figure 1), shown there together
+    // with its configuration graph. Under sliding, only 9 configurations are
+    // reachable and only the 2x4 ladder on the left ever changes. The target
+    // takes 4 slides, in two ways; sliding the right token of the ladder's top
+    // row first is a dead end.
+    {
+        ..._2lp_ladder,
+        id: "2lp_ladder",
+        name: "2-Limited Packing | Ladder",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
+    },
     {
         ..._2lp_reconfigure,
         id: "2lp_reconfigure",
@@ -40,6 +53,24 @@ const drawnScenarios: Scenario[] = [
         id: "2lp_blockAccess",
         name: "2-Limited Packing | Block access",
         description: "Goal: Prevent the yellow tokens from reaching the vertices marked with a blue square. You are not allowed to delete anything in the given graph.",
+    },
+    // A path with a lock on it. The middle vertex of the path, the gate, has one
+    // neighbour off the path, and that neighbour's closed neighbourhood holds two
+    // tokens: a weight on its leaf (left) and a key on its home (right). A token
+    // on the gate would make it three, so nothing can cross. Sliding the key one
+    // step to the right opens the path; sliding it back closes it again, but not
+    // while a token stands on the gate.
+    // Nothing can ever step onto the gate's neighbour: it borders the centre of
+    // the frozen blocker below it, whose closed neighbourhood is full for good.
+    // So the weight and the key can never reach the path, and the traveller can
+    // never leave it. 13 configurations are reachable: every position of the
+    // traveller and the key, except the key at home with the traveller on the
+    // gate.
+    {
+        ..._2lp_path_lock,
+        id: "2lp_path_lock",
+        name: "2-Limited Packing | Locked path",
+        description: "Goal: Move the token at the left end of the path to the vertex marked with a blue square. The path is locked in the middle; the lock is opened and closed by tokens off the path. You are not allowed to add tokens or change the given graph.",
     },
     {
         ..._3lp_sat,
