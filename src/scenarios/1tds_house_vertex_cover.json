@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 0,
+      "x": 420,
+      "y": -180,
+      "highlighted": true
+    },
+    {
+      "id": 1,
+      "x": 420,
+      "y": 0
+    },
+    {
+      "id": 2,
+      "x": 420,
+      "y": 180,
+      "highlighted": true
+    },
+    {
+      "id": 3,
+      "x": 240,
+      "y": 360,
+      "highlighted": true
+    },
+    {
+      "id": 4,
+      "x": 600,
+      "y": 360
+    },
+    {
+      "id": 5,
+      "x": 600,
+      "y": 720,
+      "highlighted": true
+    },
+    {
+      "id": 6,
+      "x": 240,
+      "y": 720
+    },
+    {
+      "id": 7,
+      "x": 420,
+      "y": -90
+    },
+    {
+      "id": 8,
+      "x": 420,
+      "y": 360
+    },
+    {
+      "id": 9,
+      "x": 240,
+      "y": 540
+    },
+    {
+      "id": 10,
+      "x": 330,
+      "y": 270
+    },
+    {
+      "id": 11,
+      "x": 600,
+      "y": 540
+    },
+    {
+      "id": 12,
+      "x": 510,
+      "y": 270
+    },
+    {
+      "id": 13,
+      "x": 420,
+      "y": 720
+    },
+    {
+      "id": 14,
+      "x": 420,
+      "y": 90
+    },
+    {
+      "id": 15,
+      "x": 760,
+      "y": 100,
+      "highlighted": true
+    },
+    {
+      "id": 16,
+      "x": 900,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 7
+    },
+    {
+      "source": 7,
+      "target": 1
+    },
+    {
+      "source": 3,
+      "target": 8
+    },
+    {
+      "source": 8,
+      "target": 4
+    },
+    {
+      "source": 3,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 6
+    },
+    {
+      "source": 3,
+      "target": 10
+    },
+    {
+      "source": 10,
+      "target": 2
+    },
+    {
+      "source": 4,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 12
+    },
+    {
+      "source": 12,
+      "target": 2
+    },
+    {
+      "source": 5,
+      "target": 13
+    },
+    {
+      "source": 13,
+      "target": 6
+    },
+    {
+      "source": 2,
+      "target": 14
+    },
+    {
+      "source": 14,
+      "target": 1
+    },
+    {
+      "source": 15,
+      "target": 0
+    },
+    {
+      "source": 15,
+      "target": 1
+    },
+    {
+      "source": 15,
+      "target": 2
+    },
+    {
+      "source": 15,
+      "target": 3
+    },
+    {
+      "source": 15,
+      "target": 4
+    },
+    {
+      "source": 15,
+      "target": 5
+    },
+    {
+      "source": 15,
+      "target": 6
+    },
+    {
+      "source": 15,
+      "target": 16
+    }
+  ],
+  "tokens": [
+    {
+      "id": "cover-0",
+      "nodeId": 0
+    },
+    {
+      "id": "cover-1",
+      "nodeId": 2
+    },
+    {
+      "id": "cover-2",
+      "nodeId": 4
+    },
+    {
+      "id": "cover-3",
+      "nodeId": 6
+    },
+    {
+      "id": "cover-4",
+      "nodeId": 15
+    }
+  ],
+  "problem": {
+    "id": "k-tuple-dominating-set",
+    "name": "k-Tuple Dominating Set",
+    "parameter": 1
+  }
+}

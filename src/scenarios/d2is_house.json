@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 0,
+      "x": 420,
+      "y": -180
+    },
+    {
+      "id": 1,
+      "x": 420,
+      "y": 0,
+      "highlighted": true
+    },
+    {
+      "id": 2,
+      "x": 420,
+      "y": 180
+    },
+    {
+      "id": 3,
+      "x": 240,
+      "y": 360
+    },
+    {
+      "id": 4,
+      "x": 600,
+      "y": 360,
+      "highlighted": true
+    },
+    {
+      "id": 5,
+      "x": 600,
+      "y": 720
+    },
+    {
+      "id": 6,
+      "x": 240,
+      "y": 720,
+      "highlighted": true
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 1
+    },
+    {
+      "source": 3,
+      "target": 4
+    },
+    {
+      "source": 3,
+      "target": 6
+    },
+    {
+      "source": 3,
+      "target": 2
+    },
+    {
+      "source": 4,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 2
+    },
+    {
+      "source": 5,
+      "target": 6
+    },
+    {
+      "source": 2,
+      "target": 1
+    }
+  ],
+  "tokens": [
+    {
+      "id": "house-0",
+      "nodeId": 3
+    },
+    {
+      "id": "house-1",
+      "nodeId": 5
+    },
+    {
+      "id": "house-2",
+      "nodeId": 1
+    }
+  ],
+  "problem": {
+    "id": "distance-d-independent-set",
+    "name": "Distance-d Independent Set",
+    "parameter": 2
+  }
+}

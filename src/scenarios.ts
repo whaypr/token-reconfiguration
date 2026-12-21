@@ -1,4 +1,12 @@
 import d3is_reconfigure from "./scenarios/d3is_reconfigure.json";
+import directed_d2is_sat from "./scenarios/directed_d2is_sat.json";
+import directed_d2is_multicolored from "./scenarios/directed_d2is_multicolored.json";
+import directed_d2is_dead_ends from "./scenarios/directed_d2is_dead_ends.json";
+import d2is_house from "./scenarios/d2is_house.json";
+import directed_d2is_house_twins from "./scenarios/directed_d2is_house_twins.json";
+import d2is_house_subdivided from "./scenarios/d2is_house_subdivided.json";
+import _1tds_house_vertex_cover from "./scenarios/1tds_house_vertex_cover.json";
+import _1tds_split_jumps from "./scenarios/1tds_split_jumps.json";
 import _2lp_ladder from "./scenarios/2lp_ladder.json";
 import _2lp_reconfigure from "./scenarios/2lp_reconfigure.json";
 import _2lp_blockAccess from "./scenarios/2lp_blockAccess.json";
@@ -30,6 +38,123 @@ const drawnScenarios: Scenario[] = [
         id: "d3is_reconfigure",
         name: "Distance-3 Independent Set | Move tokens",
         description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
+    },
+    // J. Dirks and A. Vigny, "Token Sliding Reconfiguration on DAGs" (2025),
+    // arXiv:2504.10671, Theorem 2: 3-SAT reduces to independent set
+    // reconfiguration under directed sliding. Built for (x ∨ y) ∧ (¬x ∨ z).
+    // Every token starts on a source and must end on a sink, so each one only
+    // ever moves down the arrows:
+    // - Bottom: one gadget per variable (y, x, z from left to right). Its token
+    //   picks true or false by stepping beside one literal's sink, which keeps
+    //   that literal's token out of it for good.
+    // - Middle: each literal's token, whose sink lies directly below it.
+    // - Top: one gadget per clause. Its token can only step through a literal
+    //   whose token has already moved down.
+    // - Left: the timing token w. It may go up only once both clause tokens have
+    //   left, and only then can the variable tokens finish below.
+    // The goal is reachable exactly when the formula is satisfiable; with the
+    // arrows ignored, unsatisfiable formulas become solvable too.
+    {
+        ...directed_d2is_sat,
+        id: "directed_d2is_sat",
+        name: "Directed Distance-2 Independent Set | SAT",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
+    },
+    // T. Ito et al., "Independent set reconfiguration on directed graphs",
+    // MFCS 2022, arXiv:2203.13435, Theorem 3.2: Multicolored Independent Set
+    // reduces to directed sliding on a DAG. The inner ring holds the start
+    // tokens and the goal squares, every start pointing at every goal. Each
+    // outer petal is one colour class, entered from its start and left towards
+    // its goal; the edges between petals are the conflicts. The token without a
+    // petal can only leave once every other start is empty, so the petal tokens
+    // must at that moment form an independent set with one vertex per class.
+    // The conflicts admit exactly one such pick, and none of the nine vertices
+    // is ruled out by conflicting with a whole class on its own.
+    {
+        ...directed_d2is_multicolored,
+        id: "directed_d2is_multicolored",
+        name: "Directed Distance-2 Independent Set | Multicolored independent set",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
+    },
+    // A small maze with no way back. Each token has two ways down to its square,
+    // through either vertex below it, so there are four solutions, each 4 slides
+    // long. The two inner ways border each other, so a token taking one may have
+    // to wait for the other. Three kinds of wrong move cannot be undone:
+    // - The bottom-left corner is a sink. The left token can fall in on its way
+    //   down, or even from its own square.
+    // - The left token's inner way also leads to the right token's square. Taken
+    //   while the right token is still at the top, it leaves that token nowhere
+    //   to go.
+    // - From the same vertex the left token can step right, onto the right
+    //   token's inner way. With the right token on its outer way, both are stuck:
+    //   the only way on for either is the right square, which borders the other.
+    // Of the 20 reachable configurations, 6 can no longer reach the goal, and 3
+    // of those allow no move at all.
+    {
+        ...directed_d2is_dead_ends,
+        id: "directed_d2is_dead_ends",
+        name: "Directed Distance-2 Independent Set | Dead ends",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows, so a wrong move cannot be undone. You are not allowed to change the given graph.",
+    },
+    // The next four are one puzzle in four forms. The house is a square with a
+    // triangular roof and a chimney; swapping which diagonal of the square holds
+    // the tokens takes 5 slides, through the roof and up the chimney. Each later
+    // form is a reduction that keeps the answer, and all four are solvable.
+    {
+        ...d2is_house,
+        id: "d2is_house",
+        name: "Distance-2 Independent Set | House",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. You are not allowed to change the given graph.",
+    },
+    // N. Banerjee, C. Engels and D. A. Hoang, "Directed Token Sliding" (2024),
+    // arXiv:2411.16149, Theorem 2 (Ito et al. 2022, Theorem 3.1, is the same
+    // idea): every vertex v gets a twin v′, and every edge uv becomes the
+    // directed 4-cycle u → v → u′ → v′ → u. A twin has its vertex's
+    // neighbourhood, so sliding back along an edge is a three-step detour.
+    {
+        ...directed_d2is_house_twins,
+        id: "directed_d2is_house_twins",
+        name: "Directed Distance-2 Independent Set | House with one-way edges",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
+    },
+    // V. Bartier, N. Bousquet and M. Mühlenthaler, "Independent set
+    // reconfiguration in H-free graphs" (2024), arXiv:2402.03063, Theorem 5:
+    // replacing every edge by a path through two new vertices, each path
+    // carrying one extra token, keeps sliding between MAXIMUM independent sets
+    // exactly as possible as before. Only the original vertices are marked.
+    {
+        ...d2is_house_subdivided,
+        id: "d2is_house_subdivided",
+        name: "Distance-2 Independent Set | House, subdivided",
+        description: "Goal: Get a token onto every vertex marked with a blue square; the other tokens may end anywhere. You are not allowed to change the given graph.",
+    },
+    // M. Bonamy, P. Dorbec and P. Ouvrard, "Dominating sets reconfiguration
+    // under token sliding" (2021), arXiv:1912.03127, Theorem 5: vertex cover
+    // sliding reduces to dominating set sliding on a bipartite graph. Every edge
+    // of the house becomes a middle vertex, and a hub adjacent to every house
+    // vertex holds a token that never moves. The covers are the complements of
+    // the house's independent sets, so every slide there is two slides here.
+    {
+        ..._1tds_house_vertex_cover,
+        id: "1tds_house_vertex_cover",
+        name: "1-Tuple Dominating Set | House as a vertex cover",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. You are not allowed to add tokens or change the given graph.",
+    },
+    // Same paper, Theorem 4: dominating set reconfiguration by JUMPING reduces
+    // to sliding on a split graph. The inner clique is a copy of an 8-vertex
+    // graph G with 9 edges, and each outer vertex stands for one vertex v of G,
+    // joined to the clique copies of v's closed neighbourhood. A slide between
+    // two clique vertices is therefore a jump in G, and the outer vertices
+    // check that G stays dominated. Only two tokens end somewhere new, yet the
+    // shortest solution takes 5 moves: every direct jump leaves part of G
+    // undominated, so tokens have to step aside first. Instances that need
+    // three such detours are rare; a search of about 660,000 small ones found
+    // two.
+    {
+        ..._1tds_split_jumps,
+        id: "1tds_split_jumps",
+        name: "1-Tuple Dominating Set | Jumping through a clique",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. You are not allowed to add tokens or change the given graph.",
     },
     // The example of the thesis introduction (Figure 1), shown there together
     // with its configuration graph. Under sliding, only 9 configurations are

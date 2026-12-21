@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 0,
+      "x": 420,
+      "y": -180
+    },
+    {
+      "id": 1,
+      "x": 420,
+      "y": 0,
+      "highlighted": true
+    },
+    {
+      "id": 2,
+      "x": 420,
+      "y": 180
+    },
+    {
+      "id": 3,
+      "x": 240,
+      "y": 360
+    },
+    {
+      "id": 4,
+      "x": 600,
+      "y": 360,
+      "highlighted": true
+    },
+    {
+      "id": 5,
+      "x": 600,
+      "y": 720
+    },
+    {
+      "id": 6,
+      "x": 240,
+      "y": 720,
+      "highlighted": true
+    },
+    {
+      "id": 7,
+      "x": 260,
+      "y": -240
+    },
+    {
+      "id": 8,
+      "x": 260,
+      "y": -60
+    },
+    {
+      "id": 9,
+      "x": 260,
+      "y": 120
+    },
+    {
+      "id": 10,
+      "x": 80,
+      "y": 300
+    },
+    {
+      "id": 11,
+      "x": 440,
+      "y": 300
+    },
+    {
+      "id": 12,
+      "x": 440,
+      "y": 660
+    },
+    {
+      "id": 13,
+      "x": 80,
+      "y": 660
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 1
+    },
+    {
+      "source": 1,
+      "target": 7
+    },
+    {
+      "source": 7,
+      "target": 8
+    },
+    {
+      "source": 8,
+      "target": 0
+    },
+    {
+      "source": 3,
+      "target": 4
+    },
+    {
+      "source": 4,
+      "target": 10
+    },
+    {
+      "source": 10,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 3
+    },
+    {
+      "source": 3,
+      "target": 6
+    },
+    {
+      "source": 6,
+      "target": 10
+    },
+    {
+      "source": 10,
+      "target": 13
+    },
+    {
+      "source": 13,
+      "target": 3
+    },
+    {
+      "source": 3,
+      "target": 2
+    },
+    {
+      "source": 2,
+      "target": 10
+    },
+    {
+      "source": 10,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 3
+    },
+    {
+      "source": 4,
+      "target": 5
+    },
+    {
+      "source": 5,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 12
+    },
+    {
+      "source": 12,
+      "target": 4
+    },
+    {
+      "source": 4,
+      "target": 2
+    },
+    {
+      "source": 2,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 4
+    },
+    {
+      "source": 5,
+      "target": 6
+    },
+    {
+      "source": 6,
+      "target": 12
+    },
+    {
+      "source": 12,
+      "target": 13
+    },
+    {
+      "source": 13,
+      "target": 5
+    },
+    {
+      "source": 2,
+      "target": 1
+    },
+    {
+      "source": 1,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 8
+    },
+    {
+      "source": 8,
+      "target": 2
+    }
+  ],
+  "tokens": [
+    {
+      "id": "twins-0",
+      "nodeId": 3
+    },
+    {
+      "id": "twins-1",
+      "nodeId": 5
+    },
+    {
+      "id": "twins-2",
+      "nodeId": 1
+    }
+  ],
+  "problem": {
+    "id": "directed-distance-d-independent-set",
+    "name": "Directed Distance-d Independent Set",
+    "parameter": 2
+  }
+}

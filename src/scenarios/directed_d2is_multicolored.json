@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 0,
+      "x": -280,
+      "y": -160
+    },
+    {
+      "id": 1,
+      "x": -180,
+      "y": -260,
+      "highlighted": true
+    },
+    {
+      "id": 2,
+      "x": 100,
+      "y": -300
+    },
+    {
+      "id": 3,
+      "x": 220,
+      "y": -240,
+      "highlighted": true
+    },
+    {
+      "id": 4,
+      "x": 320,
+      "y": 60
+    },
+    {
+      "id": 5,
+      "x": 260,
+      "y": 180,
+      "highlighted": true
+    },
+    {
+      "id": 6,
+      "x": -200,
+      "y": 240
+    },
+    {
+      "id": 7,
+      "x": -320,
+      "y": 60,
+      "highlighted": true
+    },
+    {
+      "id": 8,
+      "x": -280,
+      "y": -480
+    },
+    {
+      "id": 9,
+      "x": -420,
+      "y": -380
+    },
+    {
+      "id": 10,
+      "x": -520,
+      "y": -220
+    },
+    {
+      "id": 11,
+      "x": 140,
+      "y": -540
+    },
+    {
+      "id": 12,
+      "x": 420,
+      "y": -360
+    },
+    {
+      "id": 13,
+      "x": 300,
+      "y": -480
+    },
+    {
+      "id": 14,
+      "x": 560,
+      "y": 40
+    },
+    {
+      "id": 15,
+      "x": 420,
+      "y": 360
+    },
+    {
+      "id": 16,
+      "x": 520,
+      "y": 200
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 1
+    },
+    {
+      "source": 0,
+      "target": 3
+    },
+    {
+      "source": 0,
+      "target": 5
+    },
+    {
+      "source": 0,
+      "target": 7
+    },
+    {
+      "source": 2,
+      "target": 1
+    },
+    {
+      "source": 2,
+      "target": 3
+    },
+    {
+      "source": 2,
+      "target": 5
+    },
+    {
+      "source": 2,
+      "target": 7
+    },
+    {
+      "source": 4,
+      "target": 1
+    },
+    {
+      "source": 4,
+      "target": 3
+    },
+    {
+      "source": 4,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 7
+    },
+    {
+      "source": 6,
+      "target": 1
+    },
+    {
+      "source": 6,
+      "target": 3
+    },
+    {
+      "source": 6,
+      "target": 5
+    },
+    {
+      "source": 6,
+      "target": 7
+    },
+    {
+      "source": 0,
+      "target": 8
+    },
+    {
+      "source": 8,
+      "target": 1
+    },
+    {
+      "source": 0,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 1
+    },
+    {
+      "source": 0,
+      "target": 10
+    },
+    {
+      "source": 10,
+      "target": 1
+    },
+    {
+      "source": 2,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 3
+    },
+    {
+      "source": 2,
+      "target": 12
+    },
+    {
+      "source": 12,
+      "target": 3
+    },
+    {
+      "source": 2,
+      "target": 13
+    },
+    {
+      "source": 13,
+      "target": 3
+    },
+    {
+      "source": 4,
+      "target": 14
+    },
+    {
+      "source": 14,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 15
+    },
+    {
+      "source": 15,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 16
+    },
+    {
+      "source": 16,
+      "target": 5
+    },
+    {
+      "source": 8,
+      "target": 11
+    },
+    {
+      "source": 8,
+      "target": 12
+    },
+    {
+      "source": 9,
+      "target": 11
+    },
+    {
+      "source": 9,
+      "target": 12
+    },
+    {
+      "source": 10,
+      "target": 13
+    },
+    {
+      "source": 8,
+      "target": 14
+    },
+    {
+      "source": 10,
+      "target": 15
+    },
+    {
+      "source": 10,
+      "target": 16
+    },
+    {
+      "source": 11,
+      "target": 14
+    },
+    {
+      "source": 12,
+      "target": 14
+    },
+    {
+      "source": 13,
+      "target": 15
+    },
+    {
+      "source": 13,
+      "target": 16
+    }
+  ],
+  "tokens": [
+    {
+      "id": "mis-0",
+      "nodeId": 0
+    },
+    {
+      "id": "mis-1",
+      "nodeId": 2
+    },
+    {
+      "id": "mis-2",
+      "nodeId": 4
+    },
+    {
+      "id": "mis-3",
+      "nodeId": 6
+    }
+  ],
+  "problem": {
+    "id": "directed-distance-d-independent-set",
+    "name": "Directed Distance-d Independent Set",
+    "parameter": 2
+  }
+}
