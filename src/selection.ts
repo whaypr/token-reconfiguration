@@ -144,7 +144,7 @@ export class SelectionManager {
             const data = JSON.parse(text) as SerializedSubgraph;
 
             if (!data || data.version !== 1 || !Array.isArray(data.nodes) || !Array.isArray(data.links) || !Array.isArray(data.tokens)) {
-                this.setStatus("That file is not a valid k-Limited Packing selection export.");
+                this.setStatus("That file is not a graph saved from this app.");
                 return null;
             }
 

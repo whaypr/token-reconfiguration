@@ -143,11 +143,11 @@ export function createGraphInteractions(context: GraphInteractionContext): Graph
 
         if (targetNode) {
             if (context.removeEdge(sourceNodeId, targetNode.id)) {
-                context.refreshGraphAfterMutation(`Edge between nodes ${sourceNodeId} and ${targetNode.id} removed.`);
+                context.refreshGraphAfterMutation(`Edge between vertices ${sourceNodeId} and ${targetNode.id} removed.`);
             } else if (context.addEdge(sourceNodeId, targetNode.id)) {
-                context.refreshGraphAfterMutation(`Edge added between nodes ${sourceNodeId} and ${targetNode.id}.`);
+                context.refreshGraphAfterMutation(`Edge added between vertices ${sourceNodeId} and ${targetNode.id}.`);
             } else {
-                context.setStatus(`Edge between nodes ${sourceNodeId} and ${targetNode.id} would violate the current problem constraints, so it was blocked.`);
+                context.setStatus(`Edge between vertices ${sourceNodeId} and ${targetNode.id} would violate the current problem constraints, so it was blocked.`);
             }
             stopEdgeDrag();
             return;
@@ -158,7 +158,7 @@ export function createGraphInteractions(context: GraphInteractionContext): Graph
         context.beginUndoGroup();
         try {
             if (context.addEdge(sourceNodeId, newNodeData.id)) {
-                context.refreshGraphAfterMutation(`Node ${newNodeData.id} added and connected to node ${sourceNodeId}.`);
+                context.refreshGraphAfterMutation(`Vertex ${newNodeData.id} added and connected to vertex ${sourceNodeId}.`);
             } else {
                 context.removeNode(newNodeData.id);
                 context.setStatus("The new edge would violate the current problem constraints, so the new vertex was not added.");
@@ -248,7 +248,7 @@ export function createGraphInteractions(context: GraphInteractionContext): Graph
             event.preventDefault();
             event.stopPropagation();
             if (context.removeNode(nodeData.id)) {
-                context.refreshGraphAfterMutation(`Node ${nodeData.id} removed.`);
+                context.refreshGraphAfterMutation(`Vertex ${nodeData.id} removed.`);
             }
             return;
         }
@@ -273,7 +273,7 @@ export function createGraphInteractions(context: GraphInteractionContext): Graph
             event.stopPropagation();
             const [x, y] = toGraphPoint(context.svg, context.currentTransform, event);
             const nodeData = context.addNodeAtPoint(x, y);
-            context.refreshGraphAfterMutation(`Node ${nodeData.id} added.`);
+            context.refreshGraphAfterMutation(`Vertex ${nodeData.id} added.`);
             return;
         }
 

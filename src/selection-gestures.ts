@@ -91,7 +91,7 @@ export class SelectionGestureManager {
 
         nodeData.fx = nodeData.x;
         nodeData.fy = nodeData.y;
-        this.context.setStatus(`Dragging node ${nodeData.id}.`);
+        this.context.setStatus(`Dragging vertex ${nodeData.id}.`);
     }
 
     handleNodeDragged(event: D3DragEvent<SVGCircleElement, unknown, ForceNodeDatum>, nodeData: ForceNodeDatum): void {
@@ -129,7 +129,7 @@ export class SelectionGestureManager {
             nodeData.fy = nodeData.y;
         }
 
-        this.context.setStatus(`Node ${nodeData.id} moved.`);
+        this.context.setStatus(`Vertex ${nodeData.id} moved.`);
     }
 
     startSelectionBox(nodeX: number, nodeY: number): void {

@@ -494,11 +494,11 @@ export function createTokenReconfigurationApp({
 
     function tryToggleEdge(sourceId: NodeId, targetId: NodeId): void {
         if (removeEdge(sourceId, targetId)) {
-            refreshGraphAfterMutation(`Edge between nodes ${sourceId} and ${targetId} removed.`);
+            refreshGraphAfterMutation(`Edge between vertices ${sourceId} and ${targetId} removed.`);
         } else if (addEdge(sourceId, targetId)) {
-            refreshGraphAfterMutation(`Edge added between nodes ${sourceId} and ${targetId}.`);
+            refreshGraphAfterMutation(`Edge added between vertices ${sourceId} and ${targetId}.`);
         } else {
-            setStatus(`Edge between nodes ${sourceId} and ${targetId} would violate the current problem constraints, so it was blocked.`);
+            setStatus(`Edge between vertices ${sourceId} and ${targetId} would violate the current problem constraints, so it was blocked.`);
         }
     }
 
@@ -556,7 +556,7 @@ export function createTokenReconfigurationApp({
                 return;
             }
             if (!addTokenAtNode(nodeId)) {
-                setStatus(`A token cannot stand on node ${nodeId} — it would violate the ${currentProblem.name} rule.`);
+                setStatus(`A token cannot stand on vertex ${nodeId} — it would violate the ${currentProblem.name} rule.`);
             }
             return;
         }
@@ -564,7 +564,7 @@ export function createTokenReconfigurationApp({
         // Graph mode: the deliberate verb — delete the vertex.
         clearPendingEdgeSource();
         if (removeNode(nodeId)) {
-            refreshGraphAfterMutation(`Node ${nodeId} removed.`);
+            refreshGraphAfterMutation(`Vertex ${nodeId} removed.`);
         }
     }
 
@@ -604,7 +604,7 @@ export function createTokenReconfigurationApp({
                     }
                 },
                 onEnd: finishedNodeId => {
-                    setStatus(`Node ${finishedNodeId} moved.`);
+                    setStatus(`Vertex ${finishedNodeId} moved.`);
                 },
             }),
         },
@@ -683,9 +683,9 @@ export function createTokenReconfigurationApp({
         }
 
         if (legalMoveTargets.size === 0) {
-            setStatus(`Token ${tokenId} is frozen and cannot move.`);
+            setStatus("This token is frozen and cannot move.");
         } else {
-            setStatus(`Token ${tokenId} selected. Click one of the highlighted neighbors.`);
+            setStatus("Token selected. Click one of the highlighted neighbors.");
         }
     }
 
@@ -709,9 +709,9 @@ export function createTokenReconfigurationApp({
         updateNodeClasses();
 
         if (legalMoveTargets.size === 0) {
-            setStatus(`Token ${tokenId} moved to node ${targetNodeId}. It is now frozen.`);
+            setStatus(`Token moved to vertex ${targetNodeId}. It is now frozen.`);
         } else {
-            setStatus(`Token ${tokenId} moved to node ${targetNodeId}.`);
+            setStatus(`Token moved to vertex ${targetNodeId}.`);
         }
 
         // Said apart from every other change on purpose: a legal slide lands on an
@@ -735,7 +735,7 @@ export function createTokenReconfigurationApp({
         renderTokens();
         refreshOverlayState();
         updateNodeClasses();
-        setStatus(`Token added at node ${nodeId}.`);
+        setStatus(`Token added at vertex ${nodeId}.`);
         // A token appearing or leaving changes how many tokens every Configuration
         // holds, which is a different board to search.
         notifyBoardChanged("token-added-or-removed");
@@ -762,7 +762,7 @@ export function createTokenReconfigurationApp({
 
         renderTokens();
         refreshOverlayState();
-        setStatus(`Token removed from node ${nodeId}.`);
+        setStatus(`Token removed from vertex ${nodeId}.`);
         notifyBoardChanged("token-added-or-removed");
         return true;
     }
@@ -1282,7 +1282,7 @@ export function createTokenReconfigurationApp({
 
         if (!graph.isConfigurationValid(graph.tokens, nextParameter)) {
             pInput.value = String(parameter);
-            setStatus(`${currentProblem.parameterLabel} = ${nextParameter} would make the current Configuration invalid, so it was rejected.`);
+            setStatus(`${currentProblem.parameterLabel} = ${nextParameter} would make the current configuration invalid, so it was rejected.`);
             return;
         }
 
@@ -1465,12 +1465,12 @@ export function createTokenReconfigurationApp({
     }
 
     function applyOccupancy(occupancy: Occupancy): boolean {
-        // A jump is only meaningful onto an Configuration this board could hold at
+        // A jump is only meaningful onto a configuration this board could hold at
         // all: one token per vertex here, one vertex there. A picture drawn from a
         // board that has since changed arrives here, and moving tokens to make its
         // count match would be inventing or destroying tokens.
         if (occupancy.length !== graph.tokens.length) {
-            setStatus(`That Configuration holds ${occupancy.length} tokens and this board holds ${graph.tokens.length}, so it is not one this board can take. The Configuration picture was drawn from an earlier board — switch it off and on again to draw it from this one.`);
+            setStatus(`That configuration holds ${occupancy.length} tokens and this board holds ${graph.tokens.length}, so it is not one this board can take. The configuration picture was drawn from an earlier board — switch it off and on again to draw it from this one.`);
 
             return false;
         }
@@ -1478,7 +1478,7 @@ export function createTokenReconfigurationApp({
         const missingNodeId = occupancy.find(nodeId => !graph.nodeById.has(nodeId));
 
         if (missingNodeId !== undefined) {
-            setStatus(`That Configuration stands on vertex ${missingNodeId}, which is no longer on the board. Redraw the Configuration picture to drop the stale ones.`);
+            setStatus(`That configuration stands on vertex ${missingNodeId}, which is no longer on the board. Redraw the configuration picture to drop the stale ones.`);
 
             return false;
         }
@@ -1488,18 +1488,18 @@ export function createTokenReconfigurationApp({
         const movingTokens = proposedTokens.filter(token => !occupancyHolds(occupancy, token.nodeId));
 
         // Tokens already standing on a wanted vertex stay where they are and only
-        // the rest are reassigned, so jumping to a neighbouring Configuration moves
+        // the rest are reassigned, so jumping to a neighbouring configuration moves
         // the fewest tokens it can rather than redecorating the whole board.
         movingTokens.forEach((token, index) => {
             token.nodeId = freeNodeIds[index];
         });
 
-        // Checked before anything is touched. Every Configuration the panel offers
+        // Checked before anything is touched. Every configuration the panel offers
         // came out of the rules and so passes, which is exactly why the few that
         // do not — a vertex deleted since, a parameter changed since — should be
         // refused quietly instead of drawn illegally.
         if (!graph.isConfigurationValid(proposedTokens, parameter)) {
-            setStatus("That Configuration is no longer legal under the rule in force, so it was refused.");
+            setStatus("That configuration is no longer legal under the rule in force, so it was refused.");
 
             return false;
         }
@@ -1515,10 +1515,10 @@ export function createTokenReconfigurationApp({
 
         clearTokenMoveSelection();
         // The vertices and edges did not change. Tell watchers that directly, so
-        // clicking an Configuration moves the marker instead of restarting the
-        // search that produced the Configuration being clicked.
+        // clicking a configuration moves the marker instead of restarting the
+        // search that produced the configuration being clicked.
         refreshGraphAfterMutation(
-            `Board moved to the selected Configuration.`,
+            `Board moved to the selected configuration.`,
             "token-moved",
         );
 
