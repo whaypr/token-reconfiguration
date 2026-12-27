@@ -77,10 +77,10 @@ type SvgSelection = Selection<SVGSVGElement, unknown, null, undefined>;
 
 const VERTEX_RADIUS = 20;
 
-// The side of the square drawn under a marked vertex. A vertex is r=20, so 44
-// leaves it a visible border of blue on every side instead of a square the
-// circle hides almost entirely.
-const HIGHLIGHT_SQUARE_SIZE = 44;
+// The side of the square drawn under a marked vertex. A vertex is r=20, so 48
+// leaves a band of the square's own tint between the circle and its outline.
+const HIGHLIGHT_SQUARE_SIZE = 48;
+const HIGHLIGHT_CORNER_RADIUS = 11;
 
 // How many steps back undo reaches. A snapshot is a full copy of the graph, so
 // this is the only thing that bounds what undo costs in memory: recording one
@@ -886,15 +886,23 @@ export function createTokenReconfigurationApp({
                 enter => enter.append("rect")
                     .attr("class", "node-highlight")
                     .attr("width", HIGHLIGHT_SQUARE_SIZE)
-                    .attr("height", HIGHLIGHT_SQUARE_SIZE),
+                    .attr("height", HIGHLIGHT_SQUARE_SIZE)
+                    .attr("rx", HIGHLIGHT_CORNER_RADIUS),
                 update => update,
                 exit => exit.remove(),
             );
 
         positionNodeHighlights();
+        updateHighlightClasses();
         // A mark changes how wide the drawing of its vertex is, which is where
         // an arrow into it has to stop.
         positionLinks();
+    }
+
+    // A square with a token on it is filled in, so what is still missing stands out.
+    function updateHighlightClasses(): void {
+        highlightLayer.selectAll<SVGRectElement, ForceNodeDatum>(".node-highlight")
+            .classed("is-occupied", d => graph.getTokenAtNode(d.id) !== null);
     }
 
     function positionNodeHighlights(): void {
@@ -1128,6 +1136,9 @@ export function createTokenReconfigurationApp({
     }
 
     function updateNodeClasses(): void {
+        // Everything that moves, adds or removes a token comes through here.
+        updateHighlightClasses();
+
         // Under addition and removal an orange vertex promises a legal move, not
         // just an edit, so the bound has a say as well.
         const additions = graph.moves.rule === "addition-removal" ? new Set(getAdditions(graph, parameter)) : null;
