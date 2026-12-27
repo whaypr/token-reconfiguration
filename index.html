@@ -4,95 +4,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f766e'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23FFC107' stroke='%23333' stroke-width='2'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css">
-    <title>Token Reconfiguration Simulation</title>
+    <meta name="description"
+        content="Interactive reconfiguration of k-limited packings and related token problems on graphs, accompanying a master's thesis at FIT CTU in Prague.">
+    <title>Token reconfiguration: k-limited packing and related problems</title>
 </head>
 
 <body>
     <header class="app-header">
         <div>
-            <p class="eyebrow">Playground</p>
+            <p class="eyebrow">k-limited packing and related problems</p>
             <h1>Token reconfiguration</h1>
         </div>
         <details class="instructions-panel">
-            <summary>Interaction guide</summary>
+            <summary>About and guide</summary>
             <div class="instructions-content">
+                <h2>About</h2>
                 <p>
-                    Left-drag the background to pan. Mouse wheel to zoom in/out.
-                    <br>
-                    Middle-click an empty space to add a vertex, middle-click a vertex to remove it.
-                    <br>
-                    Right-drag from a vertex to empty space create a connected vertex, right-drag from a vertex to
-                    another vertex to create an edge, do it again to remove it.
+                    This app accompanies the master's thesis <cite>k-limited packing and related problems &mdash;
+                    complexity and reconfiguration</cite> by Patrik Drbal, supervised by Dušan Knop at the Faculty of
+                    Information Technology, Czech Technical University in Prague.
                 </p>
                 <p>
-                    Right-drag on empty space to select a rectangular area.
-                    <br>
-                    Left-drag a vertex or selected vertices to move them.
-                    Shift+left-drag selected vertices to rotate them.
-                    Ctrl+left-click to reflect across the y-axis, Ctrl+right-click to reflect across their x-axis.
+                    Tokens stand on the vertices of a graph, at most one on each. A move slides one token along an edge
+                    to an empty vertex, and the tokens have to satisfy the chosen problem before and after every move.
+                    The question is whether one configuration can be turned into another.
                 </p>
-                <p>
-                    Tokens on green nodes can move, tokens on purple nodes cannot.
-                    <br>
-                    Orange nodes can accept a new token.
-                    <br>
-                    The Vertex colors switches in the View section turn each of these three hints on or off; a node
-                    whose hint is off is plain grey.
-                </p>
-                <p>
-                    Ctrl+left-click a vertex to create a token, do it again to remove it.
-                    <br>
-                    Alt+left-click a vertex or a token to put a light blue square under it, do it again to remove it.
-                    <br>
-                    Left-click a token to see legal moves, do it again to hide them.
-                </p>
-                <p>
-                    Ctrl+Z to undo up to 5 previous actions.
-                </p>
-                <p>
-                    <strong>Controls:</strong> the panel sits beside the canvases and each of its three sections opens
-                    and closes on its own. Press <strong>H</strong>, or the button in its corner, to hide the panel and
-                    take back the width; it comes back where you left it next time. On a narrow screen the same panel
-                    slides over the canvas as a drawer instead, opened and closed by the floating Controls button.
-                </p>
-                <p>
-                    <strong>Snap to grid:</strong> draws a grid across the graph and lands a dragged vertex &mdash; or
-                    one being created &mdash; on the nearest intersection. <strong>Grid step</strong> is how far apart
-                    the lines stand, in graph units. Far zoomed out the grid draws every nth line so it stays legible,
-                    while vertices still land on the step that was set. Rotating a selection turns through the grid
-                    rather than along it &mdash; pulling turned vertices onto the nearest line would bend the shape
-                    being turned.
-                </p>
-                <p>
-                    <strong>Touch &mdash; Tokens mode:</strong>
-                    <br>
-                    Drag with one finger to pan, pinch with two to zoom.
-                    <br>
-                    Tap a vertex with a token to see its legal moves, then tap a highlighted vertex to move it there.
-                    <br>
-                    Tap empty space to drop the selection.
-                    <br>
-                    Hold a vertex ~0.4&nbsp;s to add a token &mdash; or to remove the one already there.
-                </p>
-                <p>
-                    <strong>Touch &mdash; Graph mode:</strong>
-                    <br>
-                    The same pan and zoom keep working.
-                    <br>
-                    Tap a vertex, then tap another vertex, to add or remove that edge.
-                    <br>
-                    Tap empty space to add a vertex.
-                    <br>
-                    Hold a vertex ~0.4&nbsp;s to delete it.
-                    <br>
-                    Drag a vertex to move it.
-                </p>
+                <h2>Problems</h2>
+                <dl>
+                    <dt>k-limited packing</dt>
+                    <dd>Every closed neighborhood (a vertex together with its neighbors) contains at most k tokens. For k = 1 this is the same as a distance-3 independent set, also called a 2-packing.</dd>
+                    <dt>k-tuple dominating set</dt>
+                    <dd>Every closed neighborhood contains at least k tokens. For k = 1 this is a dominating set.</dd>
+                    <dt>Distance-d independent set</dt>
+                    <dd>Every two tokens are at distance at least d. For d = 2 this is an independent set.</dd>
+                    <dt>Directed variant</dt>
+                    <dd>The same condition with the arrows ignored, but tokens slide only along the arrows.</dd>
+                </dl>
+                <h2>Vertex colors</h2>
+                <dl>
+                    <dt>Green</dt>
+                    <dd>The token here can move.</dd>
+                    <dt>Red</dt>
+                    <dd>The token here cannot move. Off by default.</dd>
+                    <dt>Orange</dt>
+                    <dd>A new token can be added here.</dd>
+                    <dt>Grey</dt>
+                    <dd>None of the above, or the color is turned off in View.</dd>
+                </dl>
+                <h2>View</h2>
+                <dl>
+                    <dt>Configuration graph</dt>
+                    <dd>Draws the configurations reachable from the current one. When every token has a marked goal, the search stops at the first solution it finds. It also has size and time limits, and the panel says when it reached one.</dd>
+                    <dt>Snap to grid</dt>
+                    <dd>Places dragged and new vertices on the nearest grid intersection. Rotation ignores the grid.</dd>
+                    <dt>H</dt>
+                    <dd>Hide or show the controls.</dd>
+                </dl>
+                <h2>Tokens</h2>
+                <dl>
+                    <dt>Left-click a token</dt>
+                    <dd>Show its legal moves, then click a highlighted vertex to slide it there.</dd>
+                    <dt>Ctrl + left-click a vertex</dt>
+                    <dd>Add or remove a token.</dd>
+                    <dt>Alt + left-click a vertex</dt>
+                    <dd>Mark or unmark it with a blue square. Marked vertices are the goal.</dd>
+                    <dt>Ctrl + Z</dt>
+                    <dd>Undo, up to 20 steps back.</dd>
+                </dl>
+                <h2>Graph</h2>
+                <dl>
+                    <dt>Left-drag the background</dt>
+                    <dd>Pan. The mouse wheel zooms.</dd>
+                    <dt>Middle-click</dt>
+                    <dd>Add a vertex on empty space, or remove the vertex under the pointer.</dd>
+                    <dt>Right-drag from a vertex</dt>
+                    <dd>To another vertex: add or remove the edge. To empty space: add a connected vertex.</dd>
+                    <dt>Left-drag a vertex</dt>
+                    <dd>Move it, together with the rest of the selection if it is selected.</dd>
+                </dl>
+                <h2>Selection</h2>
+                <dl>
+                    <dt>Right-drag on empty space</dt>
+                    <dd>Select a rectangular area.</dd>
+                    <dt>Shift + left-drag</dt>
+                    <dd>Rotate the selected vertices.</dd>
+                    <dt>Ctrl + left-click</dt>
+                    <dd>Reflect the selection across its y-axis. Ctrl + right-click reflects across its x-axis.</dd>
+                    <dt>Save and Load</dt>
+                    <dd>Export the selected part of the graph as JSON, or add a saved one to the board.</dd>
+                </dl>
+                <h2>Touchscreen, Tokens mode</h2>
+                <dl>
+                    <dt>Drag, pinch</dt>
+                    <dd>Pan with one finger, zoom with two.</dd>
+                    <dt>Tap a token</dt>
+                    <dd>Show its legal moves, then tap a highlighted vertex to slide it there.</dd>
+                    <dt>Hold a vertex</dt>
+                    <dd>Add or remove a token.</dd>
+                </dl>
+                <h2>Touchscreen, Graph mode</h2>
+                <dl>
+                    <dt>Tap empty space</dt>
+                    <dd>Add a vertex.</dd>
+                    <dt>Tap two vertices</dt>
+                    <dd>Add or remove the edge between them.</dd>
+                    <dt>Drag a vertex</dt>
+                    <dd>Move it.</dd>
+                    <dt>Hold a vertex</dt>
+                    <dd>Remove it.</dd>
+                </dl>
             </div>
         </details>
     </header>
 
-    <div id="status"></div>
+    <div id="status" role="status"></div>
 
     <main class="workspace">
         <aside class="controls-shell" id="controlsShell">
@@ -129,6 +157,7 @@
                                 <span>Scenario</span>
                                 <select id="scenarioSelect"></select>
                             </label>
+                            <div class="scenario-info" id="scenarioInfo"></div>
                         </div>
                     </details>
 
@@ -155,9 +184,8 @@
                                 </label>
                                 <label class="grid-spacing-field">
                                     <span>Grid step</span>
-                                    <input type="number" id="gridSpacingInput" min="10" max="400" step="5" value="30"
+                                    <input type="number" id="gridSpacingInput" min="10" max="400" step="5" value="40"
                                         title="Distance between grid lines, in graph units">
-                            <div class="scenario-info" id="scenarioInfo"></div>
                                 </label>
                             </div>
                             <label class="toggle-field">

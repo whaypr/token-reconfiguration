@@ -99,26 +99,27 @@ body {
     margin: 0 0 7px;
 }
 
+/* k is a variable, so the capitals of the other kickers would change what it says. */
+.app-header .eyebrow {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: 0.78rem;
+}
+
 h1 {
-    font-size: clamp(1.65rem, 3vw, 2.5rem);
-    line-height: 1;
-    letter-spacing: -0.04em;
+    font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     margin: 0;
 }
 
+/* One line of words in the header. The text opens over the board instead of
+   pushing it down, so a gesture can be read about and tried without scrolling. */
 .instructions-panel {
-    width: min(520px, 100%);
+    position: relative;
+    flex: none;
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.7);
-    overflow: hidden;
-}
-
-/* Collapsed, this is one line of words and takes one line of width: parked at
-   the right-hand end of a wide header, a 520px frame around a 120px label is
-   mostly empty box. Opened, it goes back to the measure the paragraphs want.
-   <details> carries [open], so the page knows which of the two it is on its own. */
-.instructions-panel:not([open]) {
-    width: auto;
 }
 
 /* A flex row rather than the float this marker used to sit on: the header now
@@ -155,11 +156,46 @@ h1 {
 }
 
 .instructions-content {
-    border-top: 1px solid var(--line);
+    position: absolute;
+    z-index: 15;
+    top: calc(100% + 5px);
+    right: -1px;
+    width: min(520px, calc(100vw - 32px));
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: 0 6px 16px rgba(23, 33, 43, 0.12);
     padding: 12px 14px 3px;
     color: var(--muted);
     font-size: 0.8rem;
     line-height: 1.5;
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+.instructions-content h2 {
+    margin: 14px 0 6px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.instructions-content h2:first-child {
+    margin-top: 0;
+}
+
+.instructions-content dl {
+    display: grid;
+    grid-template-columns: minmax(110px, 34%) 1fr;
+    gap: 5px 14px;
+    margin: 0 0 9px;
+}
+
+.instructions-content dt {
+    color: var(--ink);
+}
+
+.instructions-content dd {
+    margin: 0;
 }
 
 .instructions-content p {
@@ -389,6 +425,27 @@ h1 {
     line-height: 1.25;
 }
 
+.scenario-info {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.scenario-info p {
+    margin: 0;
+}
+
+.scenario-info[hidden] {
+    display: none;
+}
+
+.scenario-info a {
+    color: var(--accent);
+}
+
 .toggle-field {
     display: flex;
     align-items: center;
@@ -425,27 +482,6 @@ h1 {
     gap: 6px;
     margin-left: auto;
     color: var(--muted);
-.scenario-info {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    color: var(--muted);
-    font-size: 0.78rem;
-    line-height: 1.45;
-}
-
-.scenario-info p {
-    margin: 0;
-}
-
-.scenario-info[hidden] {
-    display: none;
-}
-
-.scenario-info a {
-    color: var(--accent);
-}
-
     font-size: 0.76rem;
 }
 
@@ -718,6 +754,14 @@ h1 {
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+}
+
+/* The mode only changes what a touch does, so a device without a touchscreen has
+   no use for it. */
+@media not all and (any-pointer: coarse) {
+    .touchscreen-options {
+        display: none;
+    }
 }
 
 .touchscreen-label {
@@ -1287,8 +1331,9 @@ svg:active {
         flex-direction: column;
     }
 
-    .instructions-panel {
-        width: 100%;
+    .instructions-content {
+        right: auto;
+        left: -1px;
     }
 }
 
