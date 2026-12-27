@@ -1,6 +1,6 @@
 import type { NodeId } from "./types";
 import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
-import { canPlaceTokenAtNode, isConfigurationValid, isEdgeAdditionValid } from "./distance-d-rules";
+import { canPlaceTokenAtNode, getPlacements, isConfigurationValid, isEdgeAdditionValid } from "./distance-d-rules";
 
 // Distance-d independent sets under directed token sliding: which configurations
 // are legal is exactly the undirected rule — distances are measured with the
@@ -36,5 +36,6 @@ export const directedDistanceDRules: TypedProblemRules = {
     canPlaceTokenAtNode,
     canMoveToken,
     getLegalMoveTargets,
+    getPlacements,
     isEdgeAdditionValid,
 };

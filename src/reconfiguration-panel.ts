@@ -4,9 +4,11 @@ import { ConfigurationExplorer, SolutionRouteSearch } from "./configuration-spac
 import type { ConfigurationRecord, Occupancy } from "./configuration-space";
 import { createConfigurationProbe, makeOccupancyKey, moveBetweenOccupancies, occupanciesCover } from "./configuration-board";
 import type { BoardReading, TokenMove } from "./configuration-board";
+import { hasOneWayMoves } from "./move-rules";
 import type { NodeId } from "./types";
 
 type SvgSelection = Selection<SVGSVGElement, unknown, null, undefined>;
+
 type SpaceView = "rings" | "tree";
 
 // Milliseconds of searching per animation frame. Small enough that the canvas
@@ -327,7 +329,7 @@ export function createReconfigurationPanel({
         // Reversible moves let the goal side step forwards like the start side;
         // one-way moves have to be walked back from the goal instead.
         const reverseProbe = createConfigurationProbe({ ...board, occupancy: marked });
-        const oneWay = board.problem.directedEdges === true;
+        const oneWay = hasOneWayMoves(board.problem, board.moves);
         const fromGoal = new ConfigurationExplorer({
             start: marked,
             successorsOf: oneWay
@@ -379,7 +381,7 @@ export function createReconfigurationPanel({
             successorsOf: occupancy => activeProbe.successorsOf(occupancy),
             makeKey: occupancy => makeOccupancyKey(occupancy, activeProbe.compareIds),
             limits: hasExplicitTarget ? GOAL_SEARCH_LIMITS : undefined,
-            orientation: board.problem.directedEdges ? "forward" : "reversible",
+            orientation: hasOneWayMoves(board.problem, board.moves) ? "forward" : "reversible",
         });
 
         goalKeys = [];
@@ -387,7 +389,7 @@ export function createReconfigurationPanel({
         prepareRouteSearch(board);
 
         // Nothing to arrange: an empty board, or one with no tokens to move.
-        if (board.nodeIds.length === 0 || start.length === 0) {
+        if (board.nodeIds.length === 0 || (start.length === 0 && board.moves.rule !== "addition-removal")) {
             render();
 
             return;
@@ -879,7 +881,7 @@ export function createReconfigurationPanel({
                         }
 
                         if (applyOccupancy(point.occupancy)) {
-                            setStatus(`Jumped to the configuration ${point.depth} moves from where the level starts. The jump itself is not a legal move — Ctrl+Z puts the board back.`);
+                            setStatus(`Board set to a configuration ${point.depth} move${point.depth === 1 ? "" : "s"} from the start, without playing the moves. Ctrl+Z puts it back.`);
                         }
                     }),
                 update => update,

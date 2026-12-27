@@ -1,5 +1,6 @@
 import type { GraphToken, NodeId } from "./types";
 import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
+import { buildClosedNeighborhoods, countTokensAround, emptyVertices } from "./neighborhoods";
 
 // k-tuple domination: every closed neighbourhood holds AT LEAST k tokens. It is
 // k-Limited Packing with the inequality turned round, and the two are each
@@ -14,8 +15,21 @@ import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
 // vertex that already holds a token.
 
 export function isConfigurationValid(state: GraphRuleContext, candidateTokens: GraphToken[], k: number): boolean {
-    return state.nodes.every(node =>
-        state.countTokensInNeighborhood(state.getClosedNeighborhood(node.id), candidateTokens) >= k);
+    const counts = countTokensAround(buildClosedNeighborhoods(state), candidateTokens);
+
+    return [...counts.values()].every(count => count >= k);
+}
+
+// Unlike canPlaceTokenAtNode, which lets an unfinished set be built up, this asks
+// for the result to dominate: the new token has to reach every vertex short of one.
+export function getPlacements(state: GraphRuleContext, tokens: GraphToken[], k: number): NodeId[] {
+    const neighborhoods = buildClosedNeighborhoods(state);
+    const short = [...countTokensAround(neighborhoods, tokens)].filter(([, count]) => count < k);
+
+    if (short.some(([, count]) => count < k - 1)) return [];
+
+    return emptyVertices(state, tokens)
+        .filter(nodeId => short.every(([shortId]) => neighborhoods.get(nodeId)!.has(shortId)));
 }
 
 export function canPlaceTokenAtNode(state: GraphRuleContext, nodeId: NodeId): boolean {
@@ -55,5 +69,6 @@ export const kTupleDominationRules: TypedProblemRules = {
     canPlaceTokenAtNode,
     canMoveToken,
     getLegalMoveTargets,
+    getPlacements,
     isEdgeAdditionValid,
 };

@@ -1,5 +1,6 @@
 import type { GraphToken, NodeId } from "./types";
 import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
+import { buildClosedNeighborhoods, emptyVertices } from "./neighborhoods";
 
 function getDistance(state: GraphRuleContext, sourceNodeId: NodeId, targetNodeId: NodeId, links = state.links): number {
     if (sourceNodeId === targetNodeId) return 0;
@@ -24,22 +25,49 @@ function getDistance(state: GraphRuleContext, sourceNodeId: NodeId, targetNodeId
     return Infinity;
 }
 
-function isConfigurationValidWithLinks(
-    state: GraphRuleContext,
-    candidateTokens: GraphToken[],
-    distance: number,
-    links: GraphRuleContext["links"],
-): boolean {
-    for (let firstIndex = 0; firstIndex < candidateTokens.length; firstIndex += 1) {
-        for (let secondIndex = firstIndex + 1; secondIndex < candidateTokens.length; secondIndex += 1) {
-            if (getDistance(state, candidateTokens[firstIndex].nodeId, candidateTokens[secondIndex].nodeId, links) < distance) return false;
+// Every vertex closer than `distance` to the token, the token's own included.
+function verticesTooClose(neighborhoods: Map<NodeId, Set<NodeId>>, nodeId: NodeId, distance: number): Set<NodeId> {
+    const reached = new Set<NodeId>([nodeId]);
+    let layer: NodeId[] = [nodeId];
+
+    for (let step = 1; step < distance && layer.length > 0; step += 1) {
+        const next: NodeId[] = [];
+
+        for (const currentId of layer) {
+            for (const neighborId of neighborhoods.get(currentId) ?? []) {
+                if (reached.has(neighborId)) continue;
+                reached.add(neighborId);
+                next.push(neighborId);
+            }
         }
+
+        layer = next;
     }
-    return true;
+
+    return reached;
 }
 
 export function isConfigurationValid(state: GraphRuleContext, candidateTokens: GraphToken[], distance: number): boolean {
-    return isConfigurationValidWithLinks(state, candidateTokens, distance, state.links);
+    const neighborhoods = buildClosedNeighborhoods(state);
+
+    return candidateTokens.every((token, index) => {
+        const tooClose = verticesTooClose(neighborhoods, token.nodeId, distance);
+
+        return candidateTokens.every((other, otherIndex) => otherIndex <= index || !tooClose.has(other.nodeId));
+    });
+}
+
+export function getPlacements(state: GraphRuleContext, tokens: GraphToken[], distance: number): NodeId[] {
+    if (!isConfigurationValid(state, tokens, distance)) return [];
+
+    const neighborhoods = buildClosedNeighborhoods(state);
+    const blocked = new Set<NodeId>();
+
+    for (const token of tokens) {
+        for (const nodeId of verticesTooClose(neighborhoods, token.nodeId, distance)) blocked.add(nodeId);
+    }
+
+    return emptyVertices(state, tokens).filter(nodeId => !blocked.has(nodeId));
 }
 
 export function canPlaceTokenAtNode(state: GraphRuleContext, nodeId: NodeId, candidateTokens: GraphToken[], distance: number): boolean {
@@ -93,5 +121,6 @@ export const distanceDRules: TypedProblemRules = {
     canPlaceTokenAtNode,
     canMoveToken,
     getLegalMoveTargets,
+    getPlacements,
     isEdgeAdditionValid,
 };

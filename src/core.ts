@@ -14,6 +14,8 @@ import type {
     GraphLink,
     GraphNode,
     GraphToken,
+    MoveModel,
+    MoveRule,
     NodeId,
     LayoutMode,
     InteractionMode,
@@ -29,6 +31,7 @@ import { createGridOverlay } from "./grid";
 import { applyGraphLayout } from "./layouts";
 import { ZOOM_SCALE_RANGE, fitGraphToCanvas } from "./canvas-view";
 import { createGraph } from "./graph-factory";
+import { canRemoveToken, createMoveModel, getAdditions, isTokenCountAllowed } from "./move-rules";
 import { createGraphInteractions } from "./graph-interactions";
 import { SelectionManager } from "./selection";
 import type { SelectionStateSnapshot } from "./selection";
@@ -65,6 +68,7 @@ type AppUndoSnapshot = {
     // cannot drift from the problem it names. Undo has to carry it because
     // switching the problem is a change the user should be able to take back.
     problem: ProblemDefinition;
+    moves: MoveModel;
     selectedTokenId: string | null;
     selection: SelectionStateSnapshot;
 };
@@ -112,6 +116,7 @@ export function createTokenReconfigurationApp({
     initialParameter,
     problem: initialProblem,
     onProblemChange,
+    onMovesChange,
 }: TokenReconfigurationAppConfig): TokenReconfigurationApp {
     const svg = d3.select(svgSelector) as unknown as SvgSelection;
     const pInput = document.querySelector(parameterInputSelector) as HTMLInputElement;
@@ -132,6 +137,7 @@ export function createTokenReconfigurationApp({
     let height = 0;
 
     const graph = createGraph(nodes, links, initialTokens, initialParameter, initialProblem.rules, width, height);
+    graph.moves = createMoveModel(initialProblem, "sliding", graph.tokens.length);
 
     const graphNodes: ForceNodeDatum[] = graph.nodes as ForceNodeDatum[];
     const graphLinks: ForceLinkDatum[] = graph.links as ForceLinkDatum[];
@@ -243,7 +249,7 @@ export function createTokenReconfigurationApp({
     const movePreviewTargetLabel = movePreviewLayer.append("text")
         .attr("class", "move-preview-label is-target")
         .attr("text-anchor", "end");
-    let currentMovePreview: { source: GraphNode; target: GraphNode } | null = null;
+    let currentMovePreview: { source: GraphNode | null; target: GraphNode | null } | null = null;
 
     function setStatus(message: string): void {
         statusElement.textContent = message;
@@ -504,6 +510,11 @@ export function createTokenReconfigurationApp({
 
     function handleTouchTapNode(nodeId: NodeId): void {
         if (interactionMode === "tokens") {
+            if (graph.moves.rule === "addition-removal") {
+                toggleTokenAtNode(nodeId);
+                return;
+            }
+
             const token = graph.getTokenAtNode(nodeId);
             // A token is selected and the tapped vertex carries a DIFFERENT
             // token: move the selection to it instead of refusing the tap.
@@ -550,6 +561,10 @@ export function createTokenReconfigurationApp({
         }
 
         if (interactionMode === "tokens") {
+            if (graph.moves.rule === "addition-removal") {
+                toggleTokenAtNode(nodeId);
+                return;
+            }
             // Hold toggles: add a token, or remove the one already there.
             if (graph.getTokenAtNode(nodeId)) {
                 deleteTokenAtNode(nodeId);
@@ -652,8 +667,10 @@ export function createTokenReconfigurationApp({
         legalMoveTargets = selectedTokenId ? new Set(graph.getLegalMoveTargets(selectedTokenId)) : new Set<NodeId>();
     }
 
-    function isTokenFrozen(tokenId: string): boolean {
-        return graph.getLegalMoveTargets(tokenId).length === 0;
+    function isTokenFrozen(token: GraphToken): boolean {
+        return graph.moves.rule === "addition-removal"
+            ? !canRemoveToken(graph, token, parameter)
+            : graph.getLegalMoveTargets(token.id).length === 0;
     }
 
     function clearTokenMoveSelection(statusMessage: string = ""): void {
@@ -668,6 +685,15 @@ export function createTokenReconfigurationApp({
     }
 
     function selectToken(tokenId: string): void {
+        // Tokens do not travel under this rule, so a click is the move itself.
+        if (graph.moves.rule === "addition-removal") {
+            const token = graph.tokens.find(item => item.id === tokenId);
+            if (token) {
+                toggleTokenAtNode(token.nodeId);
+            }
+            return;
+        }
+
         if (selectedTokenId === tokenId) {
             clearTokenMoveSelection();
             return;
@@ -685,7 +711,7 @@ export function createTokenReconfigurationApp({
         if (legalMoveTargets.size === 0) {
             setStatus("This token is frozen and cannot move.");
         } else {
-            setStatus("Token selected. Click one of the highlighted neighbors.");
+            setStatus("Token selected. Click one of the highlighted vertices.");
         }
     }
 
@@ -714,15 +740,15 @@ export function createTokenReconfigurationApp({
             setStatus(`Token moved to vertex ${targetNodeId}.`);
         }
 
-        // Said apart from every other change on purpose: a legal slide lands on an
-        // Configuration that was already reachable, so a watcher that has the
+        // Said apart from every other change on purpose: a legal move lands on a
+        // configuration that was already reachable, so a watcher that has the
         // component drawn already needs to move a marker, not start over.
         notifyBoardChanged("token-moved");
 
         return true;
     }
 
-    function addTokenAtNode(nodeId: NodeId): boolean {
+    function addTokenAtNode(nodeId: NodeId, reason: BoardChangeReason = "token-added-or-removed"): boolean {
         if (!graph.canPlaceTokenAtNode(nodeId, graph.tokens, parameter)) {
             return false;
         }
@@ -738,11 +764,11 @@ export function createTokenReconfigurationApp({
         setStatus(`Token added at vertex ${nodeId}.`);
         // A token appearing or leaving changes how many tokens every Configuration
         // holds, which is a different board to search.
-        notifyBoardChanged("token-added-or-removed");
+        notifyBoardChanged(reason);
         return true;
     }
 
-    function deleteTokenAtNode(nodeId: NodeId): boolean {
+    function deleteTokenAtNode(nodeId: NodeId, reason: BoardChangeReason = "token-added-or-removed"): boolean {
         const token = graph.getTokenAtNode(nodeId);
         if (!token) {
             return false;
@@ -763,11 +789,48 @@ export function createTokenReconfigurationApp({
         renderTokens();
         refreshOverlayState();
         setStatus(`Token removed from vertex ${nodeId}.`);
-        notifyBoardChanged("token-added-or-removed");
+        notifyBoardChanged(reason);
         return true;
     }
 
+    // Adding or removing a token is an edit of the board under the other rules and
+    // a move under this one, so here it has to be legal. A board that breaks the
+    // rules to begin with has no moves; there it stays an edit, or an unfinished
+    // dominating set could never be completed.
+    function toggleTokenAsMove(nodeId: NodeId): void {
+        const token = graph.getTokenAtNode(nodeId);
+        const isMove = isTokenCountAllowed(graph.moves, graph.tokens.length)
+            && graph.isConfigurationValid(graph.tokens, parameter);
+
+        if (isMove) {
+            const { side, bound } = graph.moves;
+
+            if (!isTokenCountAllowed(graph.moves, graph.tokens.length + (token ? -1 : 1))) {
+                setStatus(`There must be at ${side === "min" ? "least" : "most"} ${bound} token${bound === 1 ? "" : "s"} (p = ${bound}), so the move was blocked.`);
+                return;
+            }
+
+            if (token ? !canRemoveToken(graph, token, parameter) : !getAdditions(graph, parameter).includes(nodeId)) {
+                setStatus(`That move would violate the ${currentProblem.name} rule, so it was blocked.`);
+                return;
+            }
+        }
+
+        const reason = isMove ? "token-moved" : "token-added-or-removed";
+
+        if (token) {
+            deleteTokenAtNode(nodeId, reason);
+        } else if (!addTokenAtNode(nodeId, reason)) {
+            setStatus(`A token cannot stand on vertex ${nodeId} — it would violate the ${currentProblem.name} rule.`);
+        }
+    }
+
     function toggleTokenAtNode(nodeId: NodeId): void {
+        if (graph.moves.rule === "addition-removal") {
+            toggleTokenAsMove(nodeId);
+            return;
+        }
+
         if (graph.getTokenAtNode(nodeId)) {
             deleteTokenAtNode(nodeId);
             return;
@@ -777,6 +840,11 @@ export function createTokenReconfigurationApp({
     }
 
     function handleNodeClick(nodeId: NodeId): void {
+        if (graph.moves.rule === "addition-removal") {
+            toggleTokenAtNode(nodeId);
+            return;
+        }
+
         if (!selectedTokenId) {
             return;
         }
@@ -792,7 +860,7 @@ export function createTokenReconfigurationApp({
             return;
         }
 
-        setStatus("Click one of the highlighted neighbors to move the selected token.");
+        setStatus("Click one of the highlighted vertices to move the selected token.");
     }
 
     function positionTokens(): void {
@@ -882,7 +950,12 @@ export function createTokenReconfigurationApp({
             return;
         }
 
-        const hints = graph.tokens.flatMap(token => {
+        // A jump can lead almost anywhere, so drawing every token's would cover the
+        // board in strokes. Only the selected token's are shown.
+        const hintedTokens = graph.moves.rule === "jumping"
+            ? graph.tokens.filter(token => token.id === selectedTokenId)
+            : graph.tokens;
+        const hints = hintedTokens.flatMap(token => {
             const sourceNode = graph.nodeById.get(token.nodeId);
             if (!sourceNode) {
                 return [];
@@ -941,11 +1014,11 @@ export function createTokenReconfigurationApp({
     }
 
     function setMovePreview(move: TokenMove | null): void {
-        const source = move === null ? undefined : graph.nodeById.get(move.from);
-        const target = move === null ? undefined : graph.nodeById.get(move.to);
-        currentMovePreview = source && target && source.id !== target.id
-            ? { source, target }
-            : null;
+        const source = move === null || move.from === null ? null : graph.nodeById.get(move.from) ?? null;
+        const target = move === null || move.to === null ? null : graph.nodeById.get(move.to) ?? null;
+        // A vertex deleted since the picture was drawn leaves nothing to explain.
+        const complete = move !== null && (move.from === null || source) && (move.to === null || target);
+        currentMovePreview = complete ? { source, target } : null;
         positionMovePreview();
     }
 
@@ -956,28 +1029,43 @@ export function createTokenReconfigurationApp({
         }
 
         const { source, target } = currentMovePreview;
+        movePreviewLayer.style("display", null);
+        // An added token has no source and a removed one no target.
+        for (const part of [movePreviewSource, movePreviewSourceLabel]) part.style("display", source ? "inline" : "none");
+        for (const part of [movePreviewTarget, movePreviewTargetLabel]) part.style("display", target ? "inline" : "none");
+        movePreviewArrow.style("display", source && target ? "inline" : "none");
+
+        if (source) {
+            movePreviewSource.attr("cx", source.x).attr("cy", source.y);
+            movePreviewSourceLabel
+                .attr("x", source.x - 28)
+                .attr("y", source.y - 34)
+                .text(`${target ? "from" : "remove"} ${String(source.id)}`);
+        }
+
+        if (target) {
+            movePreviewTarget.attr("x", target.x - 27).attr("y", target.y - 27);
+            movePreviewTargetLabel
+                .attr("x", target.x + 28)
+                .attr("y", target.y - 34)
+                .text(`${source ? "to" : "add"} ${String(target.id)}`);
+        }
+
+        if (!source || !target) {
+            return;
+        }
+
         const dx = target.x - source.x;
         const dy = target.y - source.y;
         const distance = Math.hypot(dx, dy);
         const unitX = distance > 0 ? dx / distance : 1;
         const unitY = distance > 0 ? dy / distance : 0;
         const shortening = Math.min(31, distance * 0.4);
-        movePreviewLayer.style("display", null);
-        movePreviewSource.attr("cx", source.x).attr("cy", source.y);
-        movePreviewTarget.attr("x", target.x - 27).attr("y", target.y - 27);
         movePreviewArrow
             .attr("x1", source.x + unitX * shortening)
             .attr("y1", source.y + unitY * shortening)
             .attr("x2", target.x - unitX * shortening)
             .attr("y2", target.y - unitY * shortening);
-        movePreviewSourceLabel
-            .attr("x", source.x - 28)
-            .attr("y", source.y - 34)
-            .text(`from ${String(source.id)}`);
-        movePreviewTargetLabel
-            .attr("x", target.x + 28)
-            .attr("y", target.y - 34)
-            .text(`to ${String(target.id)}`);
     }
 
     // Undirected edges run centre to centre and the vertices cover their ends.
@@ -1040,6 +1128,10 @@ export function createTokenReconfigurationApp({
     }
 
     function updateNodeClasses(): void {
+        // Under addition and removal an orange vertex promises a legal move, not
+        // just an edit, so the bound has a say as well.
+        const additions = graph.moves.rule === "addition-removal" ? new Set(getAdditions(graph, parameter)) : null;
+
         nodeLayer.selectAll<SVGCircleElement, GraphNode>(".node")
             .attr("class", d => {
                 const token = graph.getTokenAtNode(d.id);
@@ -1054,10 +1146,10 @@ export function createTokenReconfigurationApp({
                 }
 
                 if (!token) {
-                    if (colorHints.placeable && graph.canPlaceTokenAtNode(d.id)) {
+                    if (colorHints.placeable && (additions ? additions.has(d.id) : graph.canPlaceTokenAtNode(d.id))) {
                         classes.push("placeable");
                     }
-                } else if (isTokenFrozen(token.id)) {
+                } else if (isTokenFrozen(token)) {
                     if (colorHints.frozen) {
                         classes.push("frozen");
                     }
@@ -1113,7 +1205,7 @@ export function createTokenReconfigurationApp({
                 if (event.ctrlKey) {
                     event.preventDefault();
                     event.stopPropagation();
-                    deleteTokenAtNode(d.nodeId);
+                    toggleTokenAtNode(d.nodeId);
                     return;
                 }
 
@@ -1321,6 +1413,10 @@ export function createTokenReconfigurationApp({
         const changed = nextProblem.id !== currentProblem.id;
         currentProblem = nextProblem;
         graph.rules = nextProblem.rules;
+        // A bound from below means nothing to a problem bounded from above.
+        if (graph.moves.side !== nextProblem.tokenBound) {
+            adoptMoves(createMoveModel(nextProblem, graph.moves.rule, graph.tokens.length));
+        }
         parameter = nextParameter;
         graph.setParameter(nextParameter);
         syncParameterInput(nextProblem, nextParameter);
@@ -1360,6 +1456,53 @@ export function createTokenReconfigurationApp({
             ? `${nextProblem.name} applied to this graph with ${label} = ${nextParameter}`
             : `${label} = ${nextParameter}`;
         setStatus(violated ? `${opening}. Some tokens now break the rule.` : `${opening}.`);
+    }
+
+    function adoptMoves(nextMoves: MoveModel): void {
+        graph.moves = nextMoves;
+        onMovesChange?.(nextMoves);
+    }
+
+    function changeMoves(nextMoves: MoveModel, message: string): void {
+        recordUndoState();
+        adoptMoves(nextMoves);
+        clearTokenMoveSelection();
+        refreshOverlayState();
+        setStatus(message);
+        notifyBoardChanged("rules-changed");
+    }
+
+    function setMoveRule(rule: MoveRule, bound?: number): void {
+        if (rule === graph.moves.rule && (bound === undefined || bound === graph.moves.bound)) {
+            return;
+        }
+
+        const next = createMoveModel(currentProblem, rule, graph.tokens.length, bound);
+        changeMoves(next, rule === "sliding"
+            ? "A move now slides a token along an edge."
+            : rule === "jumping"
+                ? "A move now takes a token to any empty vertex."
+                : `A move now adds or removes a token, with at ${next.side === "min" ? "least" : "most"} ${next.bound} on the board. Click a vertex to change it.`);
+    }
+
+    function setTokenBound(bound: number): void {
+        const next = { ...graph.moves, bound };
+
+        // The box shows whatever was typed, so a refusal has to put the old value back.
+        if (!Number.isInteger(bound) || bound < 0) {
+            onMovesChange?.(graph.moves);
+            return;
+        }
+
+        if (isTokenCountAllowed(graph.moves, graph.tokens.length) && !isTokenCountAllowed(next, graph.tokens.length)) {
+            onMovesChange?.(graph.moves);
+            setStatus(`p = ${bound} would not allow the ${graph.tokens.length} tokens on the board, so it was rejected.`);
+            return;
+        }
+
+        if (bound !== graph.moves.bound) {
+            changeMoves(next, `p updated to ${bound}.`);
+        }
     }
 
     function setNeighborhoodCountVisibility(enabled: boolean): void {
@@ -1448,6 +1591,7 @@ export function createTokenReconfigurationApp({
         return {
             problem: currentProblem,
             parameter,
+            moves: { ...graph.moves },
             nodeIds: graph.nodes.map(node => node.id),
             links: graph.links.map(link => ({
                 source: graph.getLinkEndpoint(link.source),
@@ -1465,11 +1609,10 @@ export function createTokenReconfigurationApp({
     }
 
     function applyOccupancy(occupancy: Occupancy): boolean {
-        // A jump is only meaningful onto a configuration this board could hold at
-        // all: one token per vertex here, one vertex there. A picture drawn from a
-        // board that has since changed arrives here, and moving tokens to make its
-        // count match would be inventing or destroying tokens.
-        if (occupancy.length !== graph.tokens.length) {
+        // A picture drawn from a board that has since changed arrives here, and
+        // making its count match would be inventing or destroying tokens — unless
+        // that is exactly what a move does.
+        if (graph.moves.rule !== "addition-removal" && occupancy.length !== graph.tokens.length) {
             setStatus(`That configuration holds ${occupancy.length} tokens and this board holds ${graph.tokens.length}, so it is not one this board can take. The configuration picture was drawn from an earlier board — switch it off and on again to draw it from this one.`);
 
             return false;
@@ -1486,11 +1629,13 @@ export function createTokenReconfigurationApp({
         const freeNodeIds = occupancy.filter(nodeId => !graph.tokens.some(token => graph.compareNodeIds(token.nodeId, nodeId) === 0));
         const proposedTokens = graph.tokens.map(token => ({ ...token }));
         const movingTokens = proposedTokens.filter(token => !occupancyHolds(occupancy, token.nodeId));
+        const removedIds = new Set(movingTokens.slice(freeNodeIds.length).map(token => token.id));
+        const addedNodeIds = freeNodeIds.slice(movingTokens.length);
 
         // Tokens already standing on a wanted vertex stay where they are and only
         // the rest are reassigned, so jumping to a neighbouring configuration moves
         // the fewest tokens it can rather than redecorating the whole board.
-        movingTokens.forEach((token, index) => {
+        movingTokens.slice(0, freeNodeIds.length).forEach((token, index) => {
             token.nodeId = freeNodeIds[index];
         });
 
@@ -1498,7 +1643,12 @@ export function createTokenReconfigurationApp({
         // came out of the rules and so passes, which is exactly why the few that
         // do not — a vertex deleted since, a parameter changed since — should be
         // refused quietly instead of drawn illegally.
-        if (!graph.isConfigurationValid(proposedTokens, parameter)) {
+        const resultingTokens = [
+            ...proposedTokens.filter(token => !removedIds.has(token.id)),
+            ...addedNodeIds.map(nodeId => ({ id: `proposed-${nodeId}`, nodeId })),
+        ];
+
+        if (!isTokenCountAllowed(graph.moves, resultingTokens.length) || !graph.isConfigurationValid(resultingTokens, parameter)) {
             setStatus("That configuration is no longer legal under the rule in force, so it was refused.");
 
             return false;
@@ -1512,6 +1662,8 @@ export function createTokenReconfigurationApp({
         graph.tokens.forEach((token, index) => {
             token.nodeId = proposedTokens[index].nodeId;
         });
+        graph.tokens.splice(0, graph.tokens.length, ...graph.tokens.filter(token => !removedIds.has(token.id)));
+        addedNodeIds.forEach(nodeId => graph.putTokenAt(nodeId));
 
         clearTokenMoveSelection();
         // The vertices and edges did not change. Tell watchers that directly, so
@@ -1588,6 +1740,7 @@ export function createTokenReconfigurationApp({
                 nextNodeId: graph.nextNodeId,
             },
             problem: currentProblem,
+            moves: { ...graph.moves },
             selectedTokenId,
             selection: selection.createSnapshot(),
         };
@@ -1604,6 +1757,7 @@ export function createTokenReconfigurationApp({
         // One call brings rules, parameter and the input element back together;
         // assigning them one at a time here is how they could drift apart.
         adoptProblem(snapshot.problem, snapshot.graph.parameter);
+        adoptMoves({ ...snapshot.moves });
         selectedTokenId = snapshot.selectedTokenId;
         // An armed edge source could silently point at a different vertex after
         // the restore — drop it instead of guessing.
@@ -1754,6 +1908,8 @@ export function createTokenReconfigurationApp({
         setGridSpacing,
         applyLayout,
         setProblem,
+        setMoveRule,
+        setTokenBound,
         clearNodeSelection() {
             selection.clearNodeSelection();
         },

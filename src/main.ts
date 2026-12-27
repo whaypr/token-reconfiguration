@@ -7,6 +7,7 @@ import { createTokenReconfigurationApp } from "./core";
 import { createReconfigurationPanel } from "./reconfiguration-panel";
 import { createPanelLayout } from "./panel-layout";
 import { LAYOUT_OPTIONS } from "./layouts";
+import { MOVE_RULES, isMoveRule } from "./move-rules";
 import { problems } from "./problems";
 import { SCENARIO_GROUPS, scenarios } from "./scenarios";
 import { DEFAULT_COLOR_HINTS } from "./types";
@@ -17,7 +18,7 @@ import {
     MIN_GRID_SPACING,
     clampGridSpacing,
 } from "./grid";
-import type { ColorHints, InteractionMode, TokenReconfigurationApp, ProblemDefinition, Scenario, SerializedProblemContext } from "./types";
+import type { ColorHints, InteractionMode, MoveModel, TokenReconfigurationApp, ProblemDefinition, Scenario, SerializedProblemContext } from "./types";
 
 const SCENARIO_PARAMETER = "scenario";
 
@@ -27,6 +28,10 @@ function bootstrap(): void {
     const problemSelect = document.getElementById("problemSelect") as HTMLSelectElement;
     const parameterLabel = document.getElementById("parameterLabel") as HTMLElement;
     const parameterDescription = document.getElementById("parameterDescription") as HTMLElement;
+    const moveRuleSelect = document.getElementById("moveRuleSelect") as HTMLSelectElement;
+    const tokenBoundField = document.getElementById("tokenBoundField") as HTMLElement;
+    const tokenBoundDescription = document.getElementById("tokenBoundDescription") as HTMLElement;
+    const tokenBoundInput = document.getElementById("tokenBoundInput") as HTMLInputElement;
     const layoutPicker = document.getElementById("layoutPicker") as HTMLDetailsElement;
     const layoutPickerBackdrop = document.getElementById("layoutPickerBackdrop") as HTMLDivElement;
     const layoutOptions = document.getElementById("layoutOptions") as HTMLDivElement;
@@ -50,7 +55,7 @@ function bootstrap(): void {
     const snapToGridToggle = document.getElementById("snapToGridToggle") as HTMLInputElement;
     const gridSpacingInput = document.getElementById("gridSpacingInput") as HTMLInputElement;
 
-    if (!scenarioSelect || !scenarioInfo || !problemSelect || !parameterLabel || !parameterDescription || !layoutPicker || !layoutPickerBackdrop || !layoutOptions || !repulsionToggle || !neighborhoodCountToggle || !moveDirectionToggle || !colorMovableToggle || !colorFrozenToggle || !colorPlaceableToggle || !modeTokensButton || !modeGraphButton || !copySelectionButton || !pasteSelectionButton || !saveSelectionButton || !importSelectionButton || !clearSelectionButton || !deleteSelectionButton || !selectionImportInput || !spaceGraphToggle || !spaceFrame || !snapToGridToggle || !gridSpacingInput || scenarios.length === 0 || problems.length === 0) {
+    if (!scenarioSelect || !scenarioInfo || !problemSelect || !parameterLabel || !parameterDescription || !moveRuleSelect || !tokenBoundField || !tokenBoundDescription || !tokenBoundInput || !layoutPicker || !layoutPickerBackdrop || !layoutOptions || !repulsionToggle || !neighborhoodCountToggle || !moveDirectionToggle || !colorMovableToggle || !colorFrozenToggle || !colorPlaceableToggle || !modeTokensButton || !modeGraphButton || !copySelectionButton || !pasteSelectionButton || !saveSelectionButton || !importSelectionButton || !clearSelectionButton || !deleteSelectionButton || !selectionImportInput || !spaceGraphToggle || !spaceFrame || !snapToGridToggle || !gridSpacingInput || scenarios.length === 0 || problems.length === 0) {
         window.setTimeout(bootstrap, 0);
         return;
     }
@@ -101,6 +106,13 @@ function bootstrap(): void {
     function renderProblem(problem = currentProblem): void {
         parameterLabel.textContent = `${problem.parameterLabel}`;
         parameterDescription.textContent = problem.parameterDescription;
+    }
+
+    function renderMoves({ rule, side, bound }: MoveModel): void {
+        moveRuleSelect.value = rule;
+        tokenBoundField.hidden = rule !== "addition-removal";
+        tokenBoundDescription.textContent = side === "min" ? "Minimum number of tokens" : "Maximum number of tokens";
+        tokenBoundInput.value = String(bound);
     }
 
     function applyInteractionMode(mode: InteractionMode): void {
@@ -279,7 +291,11 @@ function bootstrap(): void {
                 problemSelect.value = String(problems.indexOf(problem));
                 renderProblem(problem);
             },
+            onMovesChange: renderMoves,
         });
+
+        // Scenarios are drawn for sliding, and a new board starts with it.
+        renderMoves(currentApp.readBoard().moves);
 
         applyControlsToApp();
         renderProblem(scenarioProblem);
@@ -361,6 +377,13 @@ function bootstrap(): void {
         problemSelect.appendChild(option);
     });
 
+    MOVE_RULES.forEach(({ id, name }) => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = name;
+        moveRuleSelect.appendChild(option);
+    });
+
     // The graph in the canvas is the user's work, so changing the problem does
     // not reload it. Only when no graph exists yet does the choice decide which
     // scenario to build.
@@ -373,6 +396,16 @@ function bootstrap(): void {
         } else {
             loadScenario(Number.parseInt(scenarioSelect.value, 10));
         }
+    });
+
+    moveRuleSelect.addEventListener("change", () => {
+        if (isMoveRule(moveRuleSelect.value)) {
+            currentApp?.setMoveRule(moveRuleSelect.value);
+        }
+    });
+
+    tokenBoundInput.addEventListener("change", () => {
+        currentApp?.setTokenBound(tokenBoundInput.valueAsNumber);
     });
 
     scenarioSelect.addEventListener("change", event => {
@@ -497,6 +530,10 @@ function bootstrap(): void {
         // changes; a same-problem import leaves only the parameter to report,
         // which setProblem's own message already covers.
         currentApp?.setProblem(problems[matchIndex], clampParameter(savedProblem.parameter, problems[matchIndex]));
+
+        if (savedProblem.moves) {
+            currentApp?.setMoveRule(savedProblem.moves.rule, savedProblem.moves.bound);
+        }
     }
 
     // A file could carry a value the current problem's own bounds reject, so it

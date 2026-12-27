@@ -1,5 +1,6 @@
 import { createGraph } from "./graph-factory";
-import type { GraphLinkInput, NodeId, ProblemDefinition } from "./types";
+import { canRemoveToken, getAdditions, isTokenCountAllowed } from "./move-rules";
+import type { GraphLinkInput, MoveModel, NodeId, ProblemDefinition } from "./types";
 import type { ConfigurationKey, Occupancy } from "./configuration-space";
 
 // Everything the configuration search needs to know about the canvas, read once.
@@ -10,6 +11,7 @@ import type { ConfigurationKey, Occupancy } from "./configuration-space";
 export interface BoardReading {
     problem: ProblemDefinition;
     parameter: number;
+    moves: MoveModel;
     // Every vertex, including the ones with no edges. They are part of the rule
     // — a closed neighbourhood is counted around them too — so leaving them out
     // would answer the rules against a different graph than the one on screen.
@@ -22,22 +24,23 @@ export interface BoardReading {
     goalNodeIds: NodeId[];
 }
 
+// `from` is null for a token that was added and `to` for one that was removed.
 export interface TokenMove {
-    from: NodeId;
-    to: NodeId;
+    from: NodeId | null;
+    to: NodeId | null;
 }
 
 export interface ConfigurationProbe {
     compareIds(left: NodeId, right: NodeId): number;
-    /** Every configuration one legal token slide away, as occupancies. */
+    /** Every configuration one legal move away, as occupancies. */
     successorsOf(occupancy: Occupancy): Occupancy[];
     /**
      * Every configuration from which one legal slide leads to this one. The same
      * set as `successorsOf` whenever every slide can be undone; it differs only
-     * under a problem whose edges have a direction.
+     * for slides along edges that have a direction.
      */
     predecessorsOf(occupancy: Occupancy): Occupancy[];
-    /** Whether the rules would accept this configuration at all. */
+    /** Whether the rules, and the bound on the number of tokens, accept this configuration. */
     isValid(occupancy: Occupancy): boolean;
     vertexCount: number;
     tokenCount: number;
@@ -71,6 +74,8 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
         0,
     );
 
+    probe.moves = reading.moves;
+
     // Tokens in a search are interchangeable: a configuration is the set of
     // vertices carrying one, so the ids only have to be distinct long enough to
     // name a token to the rules.
@@ -103,6 +108,20 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
 
             const successors: Occupancy[] = [];
 
+            if (reading.moves.rule === "addition-removal") {
+                for (const nodeId of getAdditions(probe, reading.parameter)) {
+                    successors.push(sorted([...occupancy, nodeId]));
+                }
+
+                for (const token of tokens) {
+                    if (canRemoveToken(probe, token, reading.parameter)) {
+                        successors.push(sorted(occupancy.filter(nodeId => compareIds(nodeId, token.nodeId) !== 0)));
+                    }
+                }
+
+                return successors;
+            }
+
             for (const token of tokens) {
                 // Asked with the parameter rather than left to the graph's own,
                 // so the reading and the rules agree on the number even if the
@@ -111,7 +130,7 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
                     successors.push(sorted([
                         // The vertex the token leaves is out, the one it arrives
                         // at is in. Everything else is untouched, which is what
-                        // makes this a slide rather than a reconfiguration.
+                        // makes this one move rather than several.
                         ...occupancy.filter(nodeId => compareIds(nodeId, token.nodeId) !== 0),
                         targetNodeId,
                     ]));
@@ -148,7 +167,8 @@ export function createConfigurationProbe(reading: BoardReading): ConfigurationPr
             return predecessors;
         },
         isValid(occupancy: Occupancy): boolean {
-            return probe.isConfigurationValid(tokensFor(occupancy), reading.parameter);
+            return isTokenCountAllowed(reading.moves, occupancy.length)
+                && probe.isConfigurationValid(tokensFor(occupancy), reading.parameter);
         },
         vertexCount: reading.nodeIds.length,
         tokenCount: occupancySize(reading),
@@ -176,7 +196,7 @@ export function occupanciesCover(goals: NodeId[], occupancy: Occupancy, compareI
     return goals.every(goalNodeId => occupancy.some(nodeId => compareIds(nodeId, goalNodeId) === 0));
 }
 
-/** The one slide between two configurations, or null when they differ in any other way. */
+/** The one move between two configurations, or null when they differ in any other way. */
 export function moveBetweenOccupancies(before: Occupancy, after: Occupancy, compareIds: (left: NodeId, right: NodeId) => number): TokenMove | null {
     const left = [...before].sort(compareIds);
     const right = [...after].sort(compareIds);
@@ -201,5 +221,5 @@ export function moveBetweenOccupancies(before: Occupancy, after: Occupancy, comp
         }
     }
 
-    return from !== undefined && to !== undefined ? { from, to } : null;
+    return from !== undefined || to !== undefined ? { from: from ?? null, to: to ?? null } : null;
 }

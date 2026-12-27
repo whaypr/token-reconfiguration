@@ -1,5 +1,6 @@
-import type { GraphLink, GraphNode, GraphToken, NodeId, ProblemRules } from "./types";
+import type { GraphLink, GraphNode, GraphToken, MoveModel, NodeId, ProblemRules } from "./types";
 import type { GraphRuleContext } from "./problem-rules";
+import { getJumpTargets } from "./move-rules";
 
 export class Graph {
     public readonly nodes: GraphNode[];
@@ -9,6 +10,8 @@ export class Graph {
     // Swappable: the problem can be changed under a graph, and rebuilding the
     // graph to do it would throw away the arrangement the user made.
     public rules: ProblemRules;
+    // What counts as one move, set by whoever owns the graph.
+    public moves: MoveModel = { rule: "sliding", side: "min", bound: 0 };
     public nextNodeId: number;
     public nodeById: Map<NodeId, GraphNode>;
 
@@ -118,11 +121,23 @@ export class Graph {
     }
 
     canMoveToken(tokenId: string, targetNodeId: NodeId, candidateParameter: number = this.parameter): boolean {
+        if (this.moves.rule !== "sliding") {
+            return this.getLegalMoveTargets(tokenId, candidateParameter).includes(targetNodeId);
+        }
+
         return this.rules.canMoveToken(this as GraphRuleContext, tokenId, targetNodeId, candidateParameter);
     }
 
+    /** Where one move takes the token. Empty under addition and removal, where tokens do not travel. */
     getLegalMoveTargets(tokenId: string, candidateParameter: number = this.parameter): NodeId[] {
+        if (this.moves.rule === "addition-removal") return [];
+        if (this.moves.rule === "jumping") return getJumpTargets(this, tokenId, candidateParameter);
+
         return this.rules.getLegalMoveTargets(this as GraphRuleContext, tokenId, candidateParameter);
+    }
+
+    getPlacements(tokens: GraphToken[] = this.tokens, candidateParameter: number = this.parameter): NodeId[] {
+        return this.rules.getPlacements(this as GraphRuleContext, tokens, candidateParameter);
     }
 
     isEdgeAdditionValid(parameter: number, sourceNodeId: NodeId, targetNodeId: NodeId): boolean {
@@ -226,10 +241,13 @@ export class Graph {
             return false;
         }
 
-        const tokenId = `t${Date.now()}${Math.floor(Math.random() * 1000)}`;
-
-        this.tokens.push({ id: tokenId, nodeId });
+        this.putTokenAt(nodeId);
         return true;
+    }
+
+    /** Adds a token without asking any rule. */
+    putTokenAt(nodeId: NodeId): void {
+        this.tokens.push({ id: `t${Date.now()}${Math.floor(Math.random() * 1000)}_${nodeId}`, nodeId });
     }
 
     deleteTokenAtNode(nodeId: NodeId): boolean {

@@ -1,4 +1,5 @@
 import type { Graph } from "./graph";
+import { isMoveRule } from "./move-rules";
 import type { GraphNode, NodeId, ProblemDefinition, SerializedProblemContext, SerializedSubgraph, SerializedSubgraphNode } from "./types";
 
 export function getSelectedBounds(graph: Graph, selectedNodeIds: Set<NodeId>): { minX: number; minY: number; maxX: number; maxY: number } | null {
@@ -55,7 +56,12 @@ export function serializeSelectedSubgraph(
         tokens: selectedTokens.map(token => ({ id: token.id, nodeId: token.nodeId })),
         // The parameter is taken from the graph rather than from the problem's
         // default: it is the value the selection was actually worked at.
-        problem: { id: problem.id, name: problem.name, parameter: graph.parameter },
+        problem: {
+            id: problem.id,
+            name: problem.name,
+            parameter: graph.parameter,
+            ...(graph.moves.rule === "sliding" ? {} : { moves: { rule: graph.moves.rule, bound: graph.moves.bound } }),
+        },
     };
 }
 
@@ -69,13 +75,15 @@ export function readProblemContext(data: SerializedSubgraph): SerializedProblemC
         return undefined;
     }
 
-    const { id, name, parameter } = context as Partial<SerializedProblemContext>;
+    const { id, name, parameter, moves } = context as Partial<SerializedProblemContext>;
 
     if (typeof id !== "string" || typeof name !== "string" || !Number.isFinite(parameter)) {
         return undefined;
     }
 
-    return { id, name, parameter: parameter as number };
+    const hasMoves = isMoveRule(moves?.rule) && Number.isInteger(moves?.bound) && moves!.bound >= 0;
+
+    return { id, name, parameter: parameter as number, ...(hasMoves ? { moves } : {}) };
 }
 
 function makeUniqueTokenId(existingIds: Set<string>, index: number): string {

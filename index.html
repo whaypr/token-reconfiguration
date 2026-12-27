@@ -28,9 +28,8 @@
                     Information Technology, Czech Technical University in Prague.
                 </p>
                 <p>
-                    Tokens stand on the vertices of a graph, at most one on each. A move slides one token along an edge
-                    to an empty vertex, and the tokens have to satisfy the chosen problem before and after every move.
-                    The question is whether one configuration can be turned into another.
+                    Tokens stand on the vertices of a graph, at most one on each. A move changes the position or number
+                    of the tokens, and they have to satisfy the chosen problem before and after every move. The question is whether one configuration can be turned into another.
                 </p>
                 <h2>Problems</h2>
                 <dl>
@@ -43,10 +42,19 @@
                     <dt>Directed variant</dt>
                     <dd>The same condition with the arrows ignored, but tokens slide only along the arrows.</dd>
                 </dl>
+                <h2>Moves</h2>
+                <dl>
+                    <dt>Token sliding</dt>
+                    <dd>One token moves along an edge to an empty vertex. The scenarios are designed for this rule, and the numbers of moves and configurations given with them hold for it.</dd>
+                    <dt>Token jumping</dt>
+                    <dd>One token moves to any empty vertex. Arrows play no role.</dd>
+                    <dt>Token addition and removal</dt>
+                    <dd>One token is added or removed. At least p tokens have to remain, or at most p may be used for a dominating set. Click a vertex to add or remove its token.</dd>
+                </dl>
                 <h2>Vertex colors</h2>
                 <dl>
                     <dt>Green</dt>
-                    <dd>The token here can move.</dd>
+                    <dd>The token here can move, or be removed if that is a move.</dd>
                     <dt>Red</dt>
                     <dd>The token here cannot move. Off by default.</dd>
                     <dt>Orange</dt>
@@ -66,7 +74,7 @@
                 <h2>Tokens</h2>
                 <dl>
                     <dt>Left-click a token</dt>
-                    <dd>Show its legal moves, then click a highlighted vertex to slide it there.</dd>
+                    <dd>Show its legal moves, then click a highlighted vertex to move it there.</dd>
                     <dt>Ctrl + left-click a vertex</dt>
                     <dd>Add or remove a token.</dd>
                     <dt>Alt + left-click a vertex</dt>
@@ -101,7 +109,7 @@
                     <dt>Drag, pinch</dt>
                     <dd>Pan with one finger, zoom with two.</dd>
                     <dt>Tap a token</dt>
-                    <dd>Show its legal moves, then tap a highlighted vertex to slide it there.</dd>
+                    <dd>Show its legal moves, then tap a highlighted vertex to move it there.</dd>
                     <dt>Hold a vertex</dt>
                     <dd>Add or remove a token.</dd>
                 </dl>
@@ -152,6 +160,15 @@
                                 <span class="parameter-heading"><strong id="parameterLabel"></strong><span
                                         id="parameterDescription"></span></span>
                                 <input type="number" id="parameterValue" value="2" min="0" max="10">
+                            </label>
+                            <label class="control-field">
+                                <span>Moves</span>
+                                <select id="moveRuleSelect"></select>
+                            </label>
+                            <label class="parameter-field" id="tokenBoundField" hidden>
+                                <span class="parameter-heading"><strong>p</strong><span
+                                        id="tokenBoundDescription"></span></span>
+                                <input type="number" id="tokenBoundInput" min="0" step="1">
                             </label>
                             <label class="control-field">
                                 <span>Scenario</span>

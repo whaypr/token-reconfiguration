@@ -15,6 +15,7 @@ export const problems: ProblemDefinition[] = [
         maxParameter: 10,
         parameterStep: 1,
         rules: kLimitedPackingRules,
+        tokenBound: "min",
     },
     {
         id: "k-tuple-dominating-set",
@@ -26,6 +27,7 @@ export const problems: ProblemDefinition[] = [
         maxParameter: 10,
         parameterStep: 1,
         rules: kTupleDominationRules,
+        tokenBound: "max",
     },
     {
         id: "distance-d-independent-set",
@@ -37,17 +39,19 @@ export const problems: ProblemDefinition[] = [
         maxParameter: 10,
         parameterStep: 1,
         rules: distanceDRules,
+        tokenBound: "min",
     },
     {
         id: "directed-distance-d-independent-set",
         name: "Directed Distance-d Independent Set",
         parameterLabel: "d",
-        parameterDescription: "Minimum shortest-path distance between every two tokens, with arrows ignored. Tokens slide only along arrows.",
+        parameterDescription: "Minimum shortest-path distance between every two tokens, with arrows ignored. Slides follow the arrows.",
         defaultParameter: 2,
         minParameter: 1,
         maxParameter: 10,
         parameterStep: 1,
         rules: directedDistanceDRules,
+        tokenBound: "min",
         directedEdges: true,
     },
 ];

@@ -383,6 +383,10 @@ h1 {
     font-size: 0.82rem;
 }
 
+.parameter-field[hidden] {
+    display: none;
+}
+
 .control-field select,
 .parameter-field input {
     width: 100%;

@@ -97,11 +97,25 @@ export interface GraphToken {
     nodeId: NodeId;
 }
 
+export type MoveRule = "sliding" | "jumping" | "addition-removal";
+
+// `bound` limits the number of tokens under addition and removal, from the side
+// the problem needs it on. The other two rules never change that number.
+export interface MoveModel {
+    rule: MoveRule;
+    side: "min" | "max";
+    bound: number;
+}
+
 export interface ProblemRules {
     isConfigurationValid(state: unknown, candidateTokens: GraphToken[], parameter: number): boolean;
     canPlaceTokenAtNode(state: unknown, nodeId: NodeId, candidateTokens: GraphToken[], parameter: number): boolean;
     canMoveToken(state: unknown, tokenId: string, targetNodeId: NodeId, parameter: number): boolean;
     getLegalMoveTargets(state: unknown, tokenId: string, parameter: number): NodeId[];
+    // Every empty vertex where one more token would complete a legal configuration.
+    // Jumps and additions are both read off this, which is why it answers for all
+    // vertices at once.
+    getPlacements(state: unknown, tokens: GraphToken[], parameter: number): NodeId[];
     isEdgeAdditionValid(state: unknown, parameter: number, sourceNodeId: NodeId, targetNodeId: NodeId): boolean;
 }
 
@@ -115,6 +129,10 @@ export interface ProblemDefinition {
     maxParameter: number;
     parameterStep: number;
     rules: ProblemRules;
+    // Which way the number of tokens is bounded under token addition and removal:
+    // from below where tokens get in each other's way, from above where more of
+    // them only help.
+    tokenBound: "min" | "max";
     // A token may slide only from an edge's source to its target, and edges are
     // drawn as arrows. Absent means every slide can be undone by sliding back,
     // which the configuration search relies on unless it is told otherwise.
@@ -137,6 +155,9 @@ export interface SerializedProblemContext {
     id: string;
     name: string;
     parameter: number;
+    // Written only for a rule other than sliding, the one every file saved before
+    // the others existed was drawn under.
+    moves?: { rule: MoveRule; bound: number };
 }
 
 // `version` stays at 1 and the newer fields are optional on purpose. A reader
@@ -166,10 +187,12 @@ export interface TokenReconfigurationAppConfig {
     // problem dropdown needs to hear about it or it would show a problem the
     // rules are no longer applying.
     onProblemChange?(problem: ProblemDefinition): void;
+    // The same for the move rule and its bound.
+    onMovesChange?(moves: MoveModel): void;
 }
 
 // What changed on the board, as far as anything watching it is concerned. One
-// distinction earns its keep: a token that MOVES lands on an configuration that was
+// distinction earns its keep: a legal move lands on a configuration that was
 // already reachable from where it started, while every other change can alter the
 // set of reachable configurations outright. A watcher that re-derives its whole
 // picture on a move would throw away seconds of work on every click.
@@ -199,6 +222,10 @@ export interface TokenReconfigurationApp {
     // parameter is the new problem's own value, since a number means something
     // different under every problem.
     setProblem(problem: ProblemDefinition, parameter?: number): void;
+    // Changes what counts as one move. Without a bound, addition and removal
+    // starts from the tightest one the tokens on the board allow.
+    setMoveRule(rule: MoveRule, bound?: number): void;
+    setTokenBound(bound: number): void;
     clearNodeSelection(): void;
     undo(): boolean;
     copySelection(): boolean;

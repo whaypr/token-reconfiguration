@@ -2,7 +2,7 @@
 
 An interactive web app for reconfiguring tokens on graphs. It accompanies the master's thesis *k-limited packing and related problems — complexity and reconfiguration* by Patrik Drbal, supervised by Dušan Knop at the Faculty of Information Technology, Czech Technical University in Prague.
 
-Tokens stand on the vertices of a graph, at most one on each. A move slides one token along an edge to an empty vertex, and the tokens have to satisfy the chosen problem before and after every move. The app checks every move, comes with the constructions discussed in the thesis, and can draw the graph of reachable configurations.
+Tokens stand on the vertices of a graph, at most one on each. The tokens have to satisfy the chosen problem before and after every move. The app checks every move, comes with the constructions discussed in the thesis, and can draw the graph of reachable configurations.
 
 ## Problems
 
@@ -14,6 +14,16 @@ Tokens stand on the vertices of a graph, at most one on each. A move slides one 
 | Directed distance-d independent set | The same, with arrows ignored. Tokens slide only along arrows. |
 
 For k = 1, a k-limited packing is the same as a distance-3 independent set.
+
+## Moves
+
+| Rule | One move |
+| --- | --- |
+| Token sliding | A token moves along an edge to an empty vertex. |
+| Token jumping | A token moves to any empty vertex. |
+| Token addition and removal | A token is added or removed. The number of tokens stays at least p, or at most p for dominating sets. |
+
+The built-in scenarios are designed for token sliding, and the numbers of moves and configurations given with them hold for it.
 
 ## Running the app
 
@@ -49,6 +59,7 @@ When every token has a marked goal, the search behind the configuration graph st
 | Files in `src/` | Contents |
 | --- | --- |
 | `problems.ts`, `*-rules.ts` | The problems and their rules |
+| `move-rules.ts` | What counts as one move |
 | `scenarios.ts`, `scenarios/` | The built-in scenarios |
 | `graph.ts`, `graph-factory.ts`, `subgraph.ts` | The graph and its saved form |
 | `configuration-space.ts`, `configuration-board.ts` | Search through configurations |

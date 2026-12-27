@@ -1,15 +1,25 @@
 import type { GraphToken, NodeId } from "./types";
 import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
+import { buildClosedNeighborhoods, countTokensAround, emptyVertices } from "./neighborhoods";
 
 export function isConfigurationValid(
     state: GraphRuleContext,
     candidateTokens: GraphToken[],
     candidateK: number,
 ): boolean {
-    return state.nodes.every(nodeData => {
-        const neighborhood = state.getClosedNeighborhood(nodeData.id);
-        return state.countTokensInNeighborhood(neighborhood, candidateTokens) <= candidateK;
-    });
+    const counts = countTokensAround(buildClosedNeighborhoods(state), candidateTokens);
+
+    return [...counts.values()].every(count => count <= candidateK);
+}
+
+export function getPlacements(state: GraphRuleContext, tokens: GraphToken[], k: number): NodeId[] {
+    const neighborhoods = buildClosedNeighborhoods(state);
+    const counts = countTokensAround(neighborhoods, tokens);
+
+    if ([...counts.values()].some(count => count > k)) return [];
+
+    return emptyVertices(state, tokens)
+        .filter(nodeId => [...neighborhoods.get(nodeId)!].every(neighborId => counts.get(neighborId)! < k));
 }
 
 export function canPlaceTokenAtNode(
@@ -114,5 +124,6 @@ export const kLimitedPackingRules: TypedProblemRules = {
     canPlaceTokenAtNode,
     canMoveToken,
     getLegalMoveTargets,
+    getPlacements,
     isEdgeAdditionValid,
 };
