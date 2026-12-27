@@ -4,11 +4,11 @@ import type { GraphRuleContext, TypedProblemRules } from "./problem-rules";
 export function isConfigurationValid(
     state: GraphRuleContext,
     candidateTokens: GraphToken[],
-    candidateP: number,
+    candidateK: number,
 ): boolean {
     return state.nodes.every(nodeData => {
         const neighborhood = state.getClosedNeighborhood(nodeData.id);
-        return state.countTokensInNeighborhood(neighborhood, candidateTokens) <= candidateP;
+        return state.countTokensInNeighborhood(neighborhood, candidateTokens) <= candidateK;
     });
 }
 
@@ -16,21 +16,21 @@ export function canPlaceTokenAtNode(
     state: GraphRuleContext,
     nodeId: NodeId,
     candidateTokens: GraphToken[],
-    candidateP: number,
+    candidateK: number,
 ): boolean {
     if (state.tokens.some(token => token.nodeId === nodeId)) {
         return false;
     }
 
     const proposedTokens = [...candidateTokens, { id: "__proposed__", nodeId }];
-    return isConfigurationValid(state, proposedTokens, candidateP);
+    return isConfigurationValid(state, proposedTokens, candidateK);
 }
 
 export function canMoveToken(
     state: GraphRuleContext,
     tokenId: string,
     targetNodeId: NodeId,
-    candidateP: number,
+    candidateK: number,
 ): boolean {
     const token = state.tokens.find(item => item.id === tokenId);
     if (!token) {
@@ -53,13 +53,13 @@ export function canMoveToken(
         ? { ...item, nodeId: targetNodeId }
         : item);
 
-    return isConfigurationValid(state, proposedTokens, candidateP);
+    return isConfigurationValid(state, proposedTokens, candidateK);
 }
 
 export function getLegalMoveTargets(
     state: GraphRuleContext,
     tokenId: string,
-    candidateP: number,
+    candidateK: number,
 ): NodeId[] {
     const token = state.tokens.find(item => item.id === tokenId);
     if (!token) {
@@ -74,12 +74,12 @@ export function getLegalMoveTargets(
             if (targetId === token.nodeId) return sourceId;
             return null;
         })
-        .filter((nodeId): nodeId is NodeId => nodeId !== null && canMoveToken(state, tokenId, nodeId, candidateP));
+        .filter((nodeId): nodeId is NodeId => nodeId !== null && canMoveToken(state, tokenId, nodeId, candidateK));
 }
 
 export function isEdgeAdditionValid(
     state: GraphRuleContext,
-    p: number,
+    k: number,
     sourceNodeId: NodeId,
     targetNodeId: NodeId,
 ): boolean {
@@ -105,11 +105,11 @@ export function isEdgeAdditionValid(
             }
         });
 
-        return state.countTokensInNeighborhood(neighborhood, state.tokens) <= p;
+        return state.countTokensInNeighborhood(neighborhood, state.tokens) <= k;
     });
 }
 
-export const pFairnessRules: TypedProblemRules = {
+export const kLimitedPackingRules: TypedProblemRules = {
     isConfigurationValid,
     canPlaceTokenAtNode,
     canMoveToken,

@@ -1,7 +1,7 @@
 import { distanceDRules } from "./distance-d-rules";
 import { directedDistanceDRules } from "./directed-distance-d-rules";
 import { kTupleDominationRules } from "./k-tuple-domination-rules";
-import { pFairnessRules } from "./k-limited-packing-rules";
+import { kLimitedPackingRules } from "./k-limited-packing-rules";
 import type { ProblemDefinition } from "./types";
 
 export const problems: ProblemDefinition[] = [
@@ -14,7 +14,7 @@ export const problems: ProblemDefinition[] = [
         minParameter: 0,
         maxParameter: 10,
         parameterStep: 1,
-        rules: pFairnessRules,
+        rules: kLimitedPackingRules,
     },
     {
         id: "k-tuple-dominating-set",
