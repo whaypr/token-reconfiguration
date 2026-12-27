@@ -220,7 +220,7 @@ const drawnScenarios: Scenario[] = [
     {
         ..._4lp_and_gadget,
         id: "4lp_and_gadget",
-        name: "4-Limited Packing | AND gadget",
+        name: "3-Limited Packing | AND gadget",
         description: "Goal: Move the top token (the output) to the vertex marked with a blue square. Both bottom tokens (the inputs) have to make room for it. You are not allowed to add tokens or change the given graph.",
     },
     // OR: the output has two ways down, each bordering on one input. Only the
@@ -228,7 +228,7 @@ const drawnScenarios: Scenario[] = [
     {
         ..._4lp_or_gadget,
         id: "4lp_or_gadget",
-        name: "4-Limited Packing | OR gadget",
+        name: "3-Limited Packing | OR gadget",
         description: "Goal: Move the top token (the output) to the vertex marked with a blue square while moving only one of the two bottom tokens (the inputs). You are not allowed to add tokens or change the given graph.",
     },
     // Gadgets are connected by sharing a token. Here two ORs share both their
@@ -266,6 +266,8 @@ const drawnScenarios: Scenario[] = [
     // The complete graph on four vertices: an AND on the left and on the right, an
     // OR between them and an OR below. The token between the right AND and the
     // lower OR has to make the detour. The shortest solution takes 8 moves, and 15
+    // These two are drawn for k = 3. Their ids say 4lp because an earlier drawing
+    // was for k = 4, and a published id may not change.
     // configurations are reachable.
     {
         ..._4lp_ncl_graph_small,
