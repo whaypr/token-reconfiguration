@@ -425,6 +425,27 @@ h1 {
     gap: 6px;
     margin-left: auto;
     color: var(--muted);
+.scenario-info {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.scenario-info p {
+    margin: 0;
+}
+
+.scenario-info[hidden] {
+    display: none;
+}
+
+.scenario-info a {
+    color: var(--accent);
+}
+
     font-size: 0.76rem;
 }
 

@@ -44,10 +44,27 @@ export interface TokenInput {
     nodeId: NodeId;
 }
 
+// Which part of the Scenario menu a scenario is listed under.
+export type ScenarioGroup = "packing" | "constraint-logic" | "related";
+
+export interface ScenarioSource {
+    // What the paper is cited for. Absent means the construction itself is taken
+    // from it; a scenario that only builds on the paper has to say so here.
+    citedFor?: string;
+    label: string;
+    url: string;
+}
+
 export interface Scenario {
     id: string;
     name: string;
     description: string;
+    // Absent only for the empty plane, which stands above the groups.
+    group?: ScenarioGroup;
+    // What the scenario shows and how it works, beyond the goal itself.
+    notes?: string;
+    // The paper the scenario draws from.
+    source?: ScenarioSource;
     nodes: Array<NodeId | ScenarioNodeInput>;
     links: GraphLinkInput[];
     tokens: TokenInput[];

@@ -8,7 +8,7 @@ import { createReconfigurationPanel } from "./reconfiguration-panel";
 import { createPanelLayout } from "./panel-layout";
 import { LAYOUT_OPTIONS } from "./layouts";
 import { problems } from "./problems";
-import { scenarios } from "./scenarios";
+import { SCENARIO_GROUPS, scenarios } from "./scenarios";
 import { DEFAULT_COLOR_HINTS } from "./types";
 import {
     DEFAULT_GRID_SPACING,
@@ -17,12 +17,13 @@ import {
     MIN_GRID_SPACING,
     clampGridSpacing,
 } from "./grid";
-import type { ColorHints, InteractionMode, TokenReconfigurationApp, ProblemDefinition, SerializedProblemContext } from "./types";
+import type { ColorHints, InteractionMode, TokenReconfigurationApp, ProblemDefinition, Scenario, SerializedProblemContext } from "./types";
 
 const SCENARIO_PARAMETER = "scenario";
 
 function bootstrap(): void {
     const scenarioSelect = document.getElementById("scenarioSelect") as HTMLSelectElement;
+    const scenarioInfo = document.getElementById("scenarioInfo") as HTMLElement;
     const problemSelect = document.getElementById("problemSelect") as HTMLSelectElement;
     const parameterLabel = document.getElementById("parameterLabel") as HTMLElement;
     const parameterDescription = document.getElementById("parameterDescription") as HTMLElement;
@@ -49,7 +50,7 @@ function bootstrap(): void {
     const snapToGridToggle = document.getElementById("snapToGridToggle") as HTMLInputElement;
     const gridSpacingInput = document.getElementById("gridSpacingInput") as HTMLInputElement;
 
-    if (!scenarioSelect || !problemSelect || !parameterLabel || !parameterDescription || !layoutPicker || !layoutPickerBackdrop || !layoutOptions || !repulsionToggle || !neighborhoodCountToggle || !moveDirectionToggle || !colorMovableToggle || !colorFrozenToggle || !colorPlaceableToggle || !modeTokensButton || !modeGraphButton || !copySelectionButton || !pasteSelectionButton || !saveSelectionButton || !importSelectionButton || !clearSelectionButton || !deleteSelectionButton || !selectionImportInput || !spaceGraphToggle || !spaceFrame || !snapToGridToggle || !gridSpacingInput || scenarios.length === 0 || problems.length === 0) {
+    if (!scenarioSelect || !scenarioInfo || !problemSelect || !parameterLabel || !parameterDescription || !layoutPicker || !layoutPickerBackdrop || !layoutOptions || !repulsionToggle || !neighborhoodCountToggle || !moveDirectionToggle || !colorMovableToggle || !colorFrozenToggle || !colorPlaceableToggle || !modeTokensButton || !modeGraphButton || !copySelectionButton || !pasteSelectionButton || !saveSelectionButton || !importSelectionButton || !clearSelectionButton || !deleteSelectionButton || !selectionImportInput || !spaceGraphToggle || !spaceFrame || !snapToGridToggle || !gridSpacingInput || scenarios.length === 0 || problems.length === 0) {
         window.setTimeout(bootstrap, 0);
         return;
     }
@@ -199,12 +200,50 @@ function bootstrap(): void {
     function renderScenarioOptions(): void {
         scenarioSelect.innerHTML = "";
 
-        scenarios.forEach((scenario, index) => {
-            const option = document.createElement("option");
-            option.value = String(index);
-            option.textContent = scenario.name;
-            scenarioSelect.appendChild(option);
+        const appendOptions = (parent: HTMLElement, belongs: (scenario: Scenario) => boolean): void => {
+            scenarios.forEach((scenario, index) => {
+                if (!belongs(scenario)) {
+                    return;
+                }
+
+                const option = document.createElement("option");
+                option.value = String(index);
+                option.textContent = scenario.name;
+                parent.appendChild(option);
+            });
+        };
+
+        appendOptions(scenarioSelect, scenario => !scenario.group);
+
+        SCENARIO_GROUPS.forEach(({ id, label }) => {
+            const group = document.createElement("optgroup");
+            group.label = label;
+            appendOptions(group, scenario => scenario.group === id);
+            scenarioSelect.appendChild(group);
         });
+    }
+
+    // Background only: the goal itself is in the status line.
+    function renderScenarioInfo(scenario: Scenario): void {
+        scenarioInfo.replaceChildren();
+        scenarioInfo.hidden = !scenario.notes && !scenario.source;
+
+        if (scenario.notes) {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = scenario.notes;
+            scenarioInfo.appendChild(paragraph);
+        }
+
+        if (scenario.source) {
+            const paragraph = document.createElement("p");
+            const link = document.createElement("a");
+            link.href = scenario.source.url;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = scenario.source.label;
+            paragraph.append(`${scenario.source.citedFor ?? "Source"}: `, link);
+            scenarioInfo.appendChild(paragraph);
+        }
     }
 
     function loadScenario(index: number): void {
@@ -244,6 +283,7 @@ function bootstrap(): void {
 
         applyControlsToApp();
         renderProblem(scenarioProblem);
+        renderScenarioInfo(scenario);
         currentApp.setStatus(scenario.description);
 
         // A token that slides, or a square marked, cannot change which
