@@ -1,3 +1,8 @@
+import "@fontsource/space-grotesk/400.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/600.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/dm-mono/400.css";
 import { createTokenReconfigurationApp } from "./core";
 import { createReconfigurationPanel } from "./reconfiguration-panel";
 import { createPanelLayout } from "./panel-layout";

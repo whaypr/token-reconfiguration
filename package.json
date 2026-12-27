@@ -9,10 +9,12 @@
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",
-    "vite": "^7.1.6",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vite": "^7.1.6"
   },
   "dependencies": {
+    "@fontsource/dm-mono": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.0",
     "d3": "^7.9.0"
   }
 }
