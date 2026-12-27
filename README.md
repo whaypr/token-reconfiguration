@@ -57,3 +57,7 @@ When every token has a marked goal, the search behind the configuration graph st
 | `main.ts`, `panel-layout.ts` | The controls around the board |
 
 A new problem needs a rules file and an entry in `problems.ts`. The board and the configuration search both use those rules.
+
+## License
+
+[MIT](LICENSE). The bundled fonts, Space Grotesk and DM Mono, are under the SIL Open Font License 1.1.
