@@ -153,6 +153,11 @@
                         </summary>
                         <div class="group-body">
                             <label class="control-field">
+                                <span>Scenario</span>
+                                <select id="scenarioSelect"></select>
+                            </label>
+                            <div class="scenario-info" id="scenarioInfo"></div>
+                            <label class="control-field">
                                 <span>Problem</span>
                                 <select id="problemSelect"></select>
                             </label>
@@ -170,11 +175,6 @@
                                         id="tokenBoundDescription"></span></span>
                                 <input type="number" id="tokenBoundInput" min="0" step="1">
                             </label>
-                            <label class="control-field">
-                                <span>Scenario</span>
-                                <select id="scenarioSelect"></select>
-                            </label>
-                            <div class="scenario-info" id="scenarioInfo"></div>
                         </div>
                     </details>
 
@@ -189,6 +189,10 @@
                                 <div class="layout-picker-backdrop" id="layoutPickerBackdrop"></div>
                                 <div class="layout-options" id="layoutOptions"></div>
                             </details>
+                            <label class="toggle-field">
+                                <input type="checkbox" id="repulsionToggle">
+                                <span>Repulsive force</span>
+                            </label>
                             <!-- One choice with a number attached to it, so the two
                                  share a row: the switch decides whether there is a
                                  grid at all, the box says how far apart its lines
@@ -205,10 +209,6 @@
                                         title="Distance between grid lines, in graph units">
                                 </label>
                             </div>
-                            <label class="toggle-field">
-                                <input type="checkbox" id="repulsionToggle">
-                                <span>Repulsive force</span>
-                            </label>
                             <div class="toggle-row">
                                 <label class="toggle-field">
                                     <input type="checkbox" id="neighborhoodCountToggle">
