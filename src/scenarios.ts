@@ -33,12 +33,103 @@ import type { Scenario, ScenarioGroup } from "./types";
 // An `id` is public: `?scenario=<id>` opens that scenario, and links of that form
 // are printed in the thesis. A name may change freely; a published id may not.
 const drawnScenarios: Scenario[] = [
+    // The house is a square with a triangular roof and a chimney; swapping which
+    // diagonal of the square holds the tokens takes 5 slides, through the roof and
+    // up the chimney. The same puzzle returns below in three other forms, each a
+    // reduction that keeps the answer: subdivided, with one-way edges, and as a
+    // vertex cover. All four are solvable.
+    {
+        ...d2is_house,
+        id: "d2is_house",
+        name: "Distance-2 Independent Set | House",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. You are not allowed to change the given graph.",
+        group: "related",
+        notes: "The shortest solution takes 5 moves. The scenarios with a house in their name are the same puzzle after different reductions.",
+    },
+    // V. Bartier, N. Bousquet and M. Mühlenthaler, "Independent set
+    // reconfiguration in H-free graphs" (2024), arXiv:2402.03063, Theorem 5:
+    // replacing every edge by a path through two new vertices, each path
+    // carrying one extra token, keeps sliding between MAXIMUM independent sets
+    // exactly as possible as before. Only the original vertices are marked.
+    {
+        ...d2is_house_subdivided,
+        id: "d2is_house_subdivided",
+        name: "Distance-2 Independent Set | House, subdivided",
+        description: "Goal: Get a token onto every vertex marked with a blue square; the other tokens may end anywhere. You are not allowed to change the given graph.",
+        group: "related",
+        notes: "Every edge of the house is replaced by a path through two new vertices that carries one extra token. This preserves whether one maximum independent set can be reconfigured into another.",
+        source: {
+            label: "V. Bartier, N. Bousquet and M. Mühlenthaler, Independent set reconfiguration in H-free graphs (2024), Theorem 5",
+            url: "https://arxiv.org/abs/2402.03063",
+        },
+    },
     {
         ...d3is_reconfigure,
         id: "d3is_reconfigure",
         name: "Distance-3 Independent Set | Move tokens",
         description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
         group: "related",
+    },
+    // A small maze with no way back. Each token has two ways down to its square,
+    // through either vertex below it, so there are four solutions, each 4 slides
+    // long. The two inner ways border each other, so a token taking one may have
+    // to wait for the other. Three kinds of wrong move cannot be undone:
+    // - The bottom-left corner is a sink. The left token can fall in on its way
+    //   down, or even from its own square.
+    // - The left token's inner way also leads to the right token's square. Taken
+    //   while the right token is still at the top, it leaves that token nowhere
+    //   to go.
+    // - From the same vertex the left token can step right, onto the right
+    //   token's inner way. With the right token on its outer way, both are stuck:
+    //   the only way on for either is the right square, which borders the other.
+    // Of the 20 reachable configurations, 6 can no longer reach the goal, and 3
+    // of those allow no move at all.
+    {
+        ...directed_d2is_dead_ends,
+        id: "directed_d2is_dead_ends",
+        name: "Directed Distance-2 Independent Set | Dead ends",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows, so a wrong move cannot be undone. You are not allowed to change the given graph.",
+        group: "related",
+        notes: "The shortest solution takes 4 moves. Of the 20 reachable configurations, 6 can no longer reach the goal.",
+    },
+    // N. Banerjee, C. Engels and D. A. Hoang, "Directed Token Sliding" (2024),
+    // arXiv:2411.16149, Theorem 2 (Ito et al. 2022, Theorem 3.1, is the same
+    // idea): every vertex v gets a twin v′, and every edge uv becomes the
+    // directed 4-cycle u → v → u′ → v′ → u. A twin has its vertex's
+    // neighbourhood, so sliding back along an edge is a three-step detour.
+    {
+        ...directed_d2is_house_twins,
+        id: "directed_d2is_house_twins",
+        name: "Directed Distance-2 Independent Set | House with one-way edges",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
+        group: "related",
+        notes: "Every vertex of the house gets a twin, and every edge becomes a directed 4-cycle, so sliding back along an edge is a three-step detour.",
+        source: {
+            label: "N. Banerjee, C. Engels and D. A. Hoang, Directed Token Sliding (2024), Theorem 2",
+            url: "https://arxiv.org/abs/2411.16149",
+        },
+    },
+    // T. Ito et al., "Independent set reconfiguration on directed graphs",
+    // MFCS 2022, arXiv:2203.13435, Theorem 3.2: Multicolored Independent Set
+    // reduces to directed sliding on a DAG. The inner ring holds the start
+    // tokens and the goal squares, every start pointing at every goal. Each
+    // outer petal is one colour class, entered from its start and left towards
+    // its goal; the edges between petals are the conflicts. The token without a
+    // petal can only leave once every other start is empty, so the petal tokens
+    // must at that moment form an independent set with one vertex per class.
+    // The conflicts admit exactly one such pick, and none of the nine vertices
+    // is ruled out by conflicting with a whole class on its own.
+    {
+        ...directed_d2is_multicolored,
+        id: "directed_d2is_multicolored",
+        name: "Directed Distance-2 Independent Set | Multicolored independent set",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
+        group: "related",
+        notes: "Reduction from Multicolored Independent Set. Each outer petal is one colour class and the edges between petals are the conflicts. The remaining token can leave only while the petal tokens form an independent set with one vertex from every class.",
+        source: {
+            label: "T. Ito et al., Independent set reconfiguration on directed graphs (2022), Theorem 3.2",
+            url: "https://arxiv.org/abs/2203.13435",
+        },
     },
     // J. Dirks and A. Vigny, "Token Sliding Reconfiguration on DAGs" (2025),
     // arXiv:2504.10671, Theorem 2: 3-SAT reduces to independent set
@@ -65,96 +156,6 @@ const drawnScenarios: Scenario[] = [
         source: {
             label: "J. Dirks and A. Vigny, Token Sliding Reconfiguration on DAGs (2025), Theorem 2",
             url: "https://arxiv.org/abs/2504.10671",
-        },
-    },
-    // T. Ito et al., "Independent set reconfiguration on directed graphs",
-    // MFCS 2022, arXiv:2203.13435, Theorem 3.2: Multicolored Independent Set
-    // reduces to directed sliding on a DAG. The inner ring holds the start
-    // tokens and the goal squares, every start pointing at every goal. Each
-    // outer petal is one colour class, entered from its start and left towards
-    // its goal; the edges between petals are the conflicts. The token without a
-    // petal can only leave once every other start is empty, so the petal tokens
-    // must at that moment form an independent set with one vertex per class.
-    // The conflicts admit exactly one such pick, and none of the nine vertices
-    // is ruled out by conflicting with a whole class on its own.
-    {
-        ...directed_d2is_multicolored,
-        id: "directed_d2is_multicolored",
-        name: "Directed Distance-2 Independent Set | Multicolored independent set",
-        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
-        group: "related",
-        notes: "Reduction from Multicolored Independent Set. Each outer petal is one colour class and the edges between petals are the conflicts. The remaining token can leave only while the petal tokens form an independent set with one vertex from every class.",
-        source: {
-            label: "T. Ito et al., Independent set reconfiguration on directed graphs (2022), Theorem 3.2",
-            url: "https://arxiv.org/abs/2203.13435",
-        },
-    },
-    // A small maze with no way back. Each token has two ways down to its square,
-    // through either vertex below it, so there are four solutions, each 4 slides
-    // long. The two inner ways border each other, so a token taking one may have
-    // to wait for the other. Three kinds of wrong move cannot be undone:
-    // - The bottom-left corner is a sink. The left token can fall in on its way
-    //   down, or even from its own square.
-    // - The left token's inner way also leads to the right token's square. Taken
-    //   while the right token is still at the top, it leaves that token nowhere
-    //   to go.
-    // - From the same vertex the left token can step right, onto the right
-    //   token's inner way. With the right token on its outer way, both are stuck:
-    //   the only way on for either is the right square, which borders the other.
-    // Of the 20 reachable configurations, 6 can no longer reach the goal, and 3
-    // of those allow no move at all.
-    {
-        ...directed_d2is_dead_ends,
-        id: "directed_d2is_dead_ends",
-        name: "Directed Distance-2 Independent Set | Dead ends",
-        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows, so a wrong move cannot be undone. You are not allowed to change the given graph.",
-        group: "related",
-        notes: "The shortest solution takes 4 moves. Of the 20 reachable configurations, 6 can no longer reach the goal.",
-    },
-    // The next four are one puzzle in four forms. The house is a square with a
-    // triangular roof and a chimney; swapping which diagonal of the square holds
-    // the tokens takes 5 slides, through the roof and up the chimney. Each later
-    // form is a reduction that keeps the answer, and all four are solvable.
-    {
-        ...d2is_house,
-        id: "d2is_house",
-        name: "Distance-2 Independent Set | House",
-        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. You are not allowed to change the given graph.",
-        group: "related",
-        notes: "The shortest solution takes 5 moves. The scenarios with a house in their name are the same puzzle after different reductions.",
-    },
-    // N. Banerjee, C. Engels and D. A. Hoang, "Directed Token Sliding" (2024),
-    // arXiv:2411.16149, Theorem 2 (Ito et al. 2022, Theorem 3.1, is the same
-    // idea): every vertex v gets a twin v′, and every edge uv becomes the
-    // directed 4-cycle u → v → u′ → v′ → u. A twin has its vertex's
-    // neighbourhood, so sliding back along an edge is a three-step detour.
-    {
-        ...directed_d2is_house_twins,
-        id: "directed_d2is_house_twins",
-        name: "Directed Distance-2 Independent Set | House with one-way edges",
-        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. Tokens slide only along the arrows. You are not allowed to change the given graph.",
-        group: "related",
-        notes: "Every vertex of the house gets a twin, and every edge becomes a directed 4-cycle, so sliding back along an edge is a three-step detour.",
-        source: {
-            label: "N. Banerjee, C. Engels and D. A. Hoang, Directed Token Sliding (2024), Theorem 2",
-            url: "https://arxiv.org/abs/2411.16149",
-        },
-    },
-    // V. Bartier, N. Bousquet and M. Mühlenthaler, "Independent set
-    // reconfiguration in H-free graphs" (2024), arXiv:2402.03063, Theorem 5:
-    // replacing every edge by a path through two new vertices, each path
-    // carrying one extra token, keeps sliding between MAXIMUM independent sets
-    // exactly as possible as before. Only the original vertices are marked.
-    {
-        ...d2is_house_subdivided,
-        id: "d2is_house_subdivided",
-        name: "Distance-2 Independent Set | House, subdivided",
-        description: "Goal: Get a token onto every vertex marked with a blue square; the other tokens may end anywhere. You are not allowed to change the given graph.",
-        group: "related",
-        notes: "Every edge of the house is replaced by a path through two new vertices that carries one extra token. This preserves whether one maximum independent set can be reconfigured into another.",
-        source: {
-            label: "V. Bartier, N. Bousquet and M. Mühlenthaler, Independent set reconfiguration in H-free graphs (2024), Theorem 5",
-            url: "https://arxiv.org/abs/2402.03063",
         },
     },
     // M. Bonamy, P. Dorbec and P. Ouvrard, "Dominating sets reconfiguration
