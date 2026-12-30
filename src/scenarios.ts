@@ -8,7 +8,6 @@ import d2is_house_subdivided from "./scenarios/d2is_house_subdivided.json";
 import _1tds_house_vertex_cover from "./scenarios/1tds_house_vertex_cover.json";
 import _1tds_split_jumps from "./scenarios/1tds_split_jumps.json";
 import _2lp_ladder from "./scenarios/2lp_ladder.json";
-import _2lp_reconfigure from "./scenarios/2lp_reconfigure.json";
 import _2lp_blockAccess from "./scenarios/2lp_blockAccess.json";
 import _2lp_path_lock from "./scenarios/2lp_path_lock.json";
 import _3lp_sat from "./scenarios/3lp_sat.json";
@@ -210,13 +209,6 @@ const drawnScenarios: Scenario[] = [
         description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
         group: "packing",
         notes: "9 configurations are reachable, and the shortest solution takes 4 moves. The configuration graph draws one of the solutions.",
-    },
-    {
-        ..._2lp_reconfigure,
-        id: "2lp_reconfigure",
-        name: "2-Limited Packing | Move tokens",
-        description: "Goal: Move the yellow tokens to the vertices marked with a blue square.",
-        group: "packing",
     },
     {
         ..._2lp_blockAccess,
