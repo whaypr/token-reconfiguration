@@ -23,7 +23,7 @@ For k = 1, a k-limited packing is the same as a distance-3 independent set.
 | Token jumping | A token moves to any empty vertex. |
 | Token addition and removal | A token is added or removed. The number of tokens stays at least p, or at most p for dominating sets. |
 
-The built-in scenarios are designed for token sliding, and the numbers of moves and configurations given with them hold for it.
+A scenario opens with the rule it is designed for. This is token jumping for the three scenarios whose ids contain `_jump_`, and token sliding for all others. The numbers of moves and configurations given with a scenario hold for its own rule unless stated otherwise.
 
 ## Running the app
 

@@ -10,6 +10,9 @@ import _1tds_split_jumps from "./scenarios/1tds_split_jumps.json";
 import _2lp_ladder from "./scenarios/2lp_ladder.json";
 import _2lp_blockAccess from "./scenarios/2lp_blockAccess.json";
 import _2lp_path_lock from "./scenarios/2lp_path_lock.json";
+import _1lp_jump_grid from "./scenarios/1lp_jump_grid.json";
+import _2lp_jump_triangle from "./scenarios/2lp_jump_triangle.json";
+import _2lp_jump_ring from "./scenarios/2lp_jump_ring.json";
 import _3lp_sat from "./scenarios/3lp_sat.json";
 import _3lp_sat2 from "./scenarios/3lp_sat2.json";
 import _4lp_and_gadget from "./scenarios/4lp_and_gadget.json";
@@ -18,7 +21,13 @@ import _3lp_connected_gadgets from "./scenarios/3lp_connected_gadgets.json";
 import _4lp_ncl_graph from "./scenarios/4lp_ncl_graph.json";
 import _4lp_ncl_graph_small from "./scenarios/4lp_ncl_graph_small.json";
 import _4lp_ncl_graph_hard from "./scenarios/4lp_ncl_graph_hard.json";
-import type { Scenario, ScenarioGroup } from "./types";
+import type { Scenario, ScenarioGroup, SerializedProblemContext } from "./types";
+
+// The JSON files name their move rule as well, but an imported file types it as any
+// string, so a scenario that does not slide states its rule here.
+function jumping(problem: { id: string; name: string; parameter: number; moves: { bound: number } }): SerializedProblemContext {
+    return { ...problem, moves: { rule: "jumping", bound: problem.moves.bound } };
+}
 
 // The bundled scenarios live as JSON rather than as TypeScript literals: they
 // are the very files the Selection panel's Save writes, so one can be exported
@@ -216,6 +225,39 @@ const drawnScenarios: Scenario[] = [
         name: "2-Limited Packing | Block access",
         description: "Goal: Prevent the yellow tokens from reaching the vertices marked with a blue square. You are not allowed to delete anything in the given graph.",
         group: "packing",
+    },
+    // The next three open under token jumping. In each, the goal cannot be reached
+    // by sliding, and jumping needs more moves than there are tokens to relocate,
+    // because some tokens have to step aside first. All numbers come from an
+    // exhaustive search of both kinds of moves.
+    // Only two of the four tokens end somewhere new, yet it takes 8 jumps.
+    {
+        ..._1lp_jump_grid,
+        id: "1lp_jump_grid",
+        name: "1-Limited Packing | Jumping on a grid",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. A token may jump to any empty vertex. You are not allowed to add tokens or change the given graph.",
+        group: "packing",
+        notes: "The shortest solution takes 8 jumps, although only two tokens end somewhere new. Under token sliding, 13 configurations are reachable and the goal is not among them.",
+        problem: jumping(_1lp_jump_grid.problem),
+    },
+    {
+        ..._2lp_jump_triangle,
+        id: "2lp_jump_triangle",
+        name: "2-Limited Packing | Jumping on a triangle",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. A token may jump to any empty vertex. You are not allowed to add tokens or change the given graph.",
+        group: "packing",
+        notes: "The shortest solution takes 7 jumps. Under token sliding, only 6 configurations are reachable and the goal is not among them.",
+        problem: jumping(_2lp_jump_triangle.problem),
+    },
+    // Sliding reaches almost every packing of this size, but not the goal.
+    {
+        ..._2lp_jump_ring,
+        id: "2lp_jump_ring",
+        name: "2-Limited Packing | Jumping around a ring",
+        description: "Goal: Move the yellow tokens to the vertices marked with a blue square. A token may jump to any empty vertex. You are not allowed to add tokens or change the given graph.",
+        group: "packing",
+        notes: "The shortest solution takes 10 jumps. Under token sliding, 52 of the 54 configurations with nine tokens are reachable, but the goal is not among them.",
+        problem: jumping(_2lp_jump_ring.problem),
     },
     // A path with a lock on it. The middle vertex of the path, the gate, has one
     // neighbour off the path, and that neighbour's closed neighbourhood holds two

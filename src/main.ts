@@ -284,6 +284,7 @@ function bootstrap(): void {
                 scenarioProblem,
             ),
             problem: scenarioProblem,
+            initialMoves: scenario.problem?.moves,
             // Undo can put a different problem back on the graph, and the
             // dropdown plus its two labels have to follow without being told.
             onProblemChange: problem => {
@@ -294,7 +295,8 @@ function bootstrap(): void {
             onMovesChange: renderMoves,
         });
 
-        // Scenarios are drawn for sliding, and a new board starts with it.
+        // A new board starts with the scenario's own rule, which is sliding unless
+        // the scenario says otherwise.
         renderMoves(currentApp.readBoard().moves);
 
         applyControlsToApp();

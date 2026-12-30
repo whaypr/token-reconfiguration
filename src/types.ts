@@ -185,6 +185,8 @@ export interface TokenReconfigurationAppConfig {
     // Called whenever the problem in use changes from inside the app — which
     // includes undoing a switch, where no control was touched. The owner of the
     // problem dropdown needs to hear about it or it would show a problem the
+    // The move rule the board opens under. Absent means sliding.
+    initialMoves?: SerializedProblemContext["moves"];
     // rules are no longer applying.
     onProblemChange?(problem: ProblemDefinition): void;
     // The same for the move rule and its bound.

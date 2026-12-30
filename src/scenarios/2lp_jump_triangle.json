@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 0,
+      "x": 0,
+      "y": 0,
+      "highlighted": true
+    },
+    {
+      "id": 1,
+      "x": -70,
+      "y": 121
+    },
+    {
+      "id": 2,
+      "x": 70,
+      "y": 121,
+      "highlighted": true
+    },
+    {
+      "id": 3,
+      "x": -140,
+      "y": 242
+    },
+    {
+      "id": 4,
+      "x": 0,
+      "y": 242
+    },
+    {
+      "id": 5,
+      "x": 140,
+      "y": 242
+    },
+    {
+      "id": 6,
+      "x": -210,
+      "y": 363,
+      "highlighted": true
+    },
+    {
+      "id": 7,
+      "x": -70,
+      "y": 363
+    },
+    {
+      "id": 8,
+      "x": 70,
+      "y": 363,
+      "highlighted": true
+    },
+    {
+      "id": 9,
+      "x": 210,
+      "y": 363
+    },
+    {
+      "id": 10,
+      "x": -280,
+      "y": 484
+    },
+    {
+      "id": 11,
+      "x": -140,
+      "y": 484
+    },
+    {
+      "id": 12,
+      "x": 0,
+      "y": 484
+    },
+    {
+      "id": 13,
+      "x": 140,
+      "y": 484
+    },
+    {
+      "id": 14,
+      "x": 280,
+      "y": 484,
+      "highlighted": true
+    },
+    {
+      "id": 15,
+      "x": -350,
+      "y": 605,
+      "highlighted": true
+    },
+    {
+      "id": 16,
+      "x": -210,
+      "y": 605
+    },
+    {
+      "id": 17,
+      "x": -70,
+      "y": 605,
+      "highlighted": true
+    },
+    {
+      "id": 18,
+      "x": 70,
+      "y": 605
+    },
+    {
+      "id": 19,
+      "x": 210,
+      "y": 605
+    },
+    {
+      "id": 20,
+      "x": 350,
+      "y": 605,
+      "highlighted": true
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 1
+    },
+    {
+      "source": 0,
+      "target": 2
+    },
+    {
+      "source": 1,
+      "target": 3
+    },
+    {
+      "source": 1,
+      "target": 4
+    },
+    {
+      "source": 1,
+      "target": 2
+    },
+    {
+      "source": 2,
+      "target": 4
+    },
+    {
+      "source": 2,
+      "target": 5
+    },
+    {
+      "source": 3,
+      "target": 6
+    },
+    {
+      "source": 3,
+      "target": 7
+    },
+    {
+      "source": 3,
+      "target": 4
+    },
+    {
+      "source": 4,
+      "target": 7
+    },
+    {
+      "source": 4,
+      "target": 8
+    },
+    {
+      "source": 4,
+      "target": 5
+    },
+    {
+      "source": 5,
+      "target": 8
+    },
+    {
+      "source": 5,
+      "target": 9
+    },
+    {
+      "source": 6,
+      "target": 10
+    },
+    {
+      "source": 6,
+      "target": 11
+    },
+    {
+      "source": 6,
+      "target": 7
+    },
+    {
+      "source": 7,
+      "target": 11
+    },
+    {
+      "source": 7,
+      "target": 12
+    },
+    {
+      "source": 7,
+      "target": 8
+    },
+    {
+      "source": 8,
+      "target": 12
+    },
+    {
+      "source": 8,
+      "target": 13
+    },
+    {
+      "source": 8,
+      "target": 9
+    },
+    {
+      "source": 9,
+      "target": 13
+    },
+    {
+      "source": 9,
+      "target": 14
+    },
+    {
+      "source": 10,
+      "target": 15
+    },
+    {
+      "source": 10,
+      "target": 16
+    },
+    {
+      "source": 10,
+      "target": 11
+    },
+    {
+      "source": 11,
+      "target": 16
+    },
+    {
+      "source": 11,
+      "target": 17
+    },
+    {
+      "source": 11,
+      "target": 12
+    },
+    {
+      "source": 12,
+      "target": 17
+    },
+    {
+      "source": 12,
+      "target": 18
+    },
+    {
+      "source": 12,
+      "target": 13
+    },
+    {
+      "source": 13,
+      "target": 18
+    },
+    {
+      "source": 13,
+      "target": 19
+    },
+    {
+      "source": 13,
+      "target": 14
+    },
+    {
+      "source": 14,
+      "target": 19
+    },
+    {
+      "source": 14,
+      "target": 20
+    },
+    {
+      "source": 15,
+      "target": 16
+    },
+    {
+      "source": 16,
+      "target": 17
+    },
+    {
+      "source": 17,
+      "target": 18
+    },
+    {
+      "source": 18,
+      "target": 19
+    },
+    {
+      "source": 19,
+      "target": 20
+    }
+  ],
+  "tokens": [
+    {
+      "id": "token-0",
+      "nodeId": 0
+    },
+    {
+      "id": "token-1",
+      "nodeId": 1
+    },
+    {
+      "id": "token-2",
+      "nodeId": 7
+    },
+    {
+      "id": "token-3",
+      "nodeId": 9
+    },
+    {
+      "id": "token-4",
+      "nodeId": 10
+    },
+    {
+      "id": "token-5",
+      "nodeId": 15
+    },
+    {
+      "id": "token-6",
+      "nodeId": 18
+    },
+    {
+      "id": "token-7",
+      "nodeId": 20
+    }
+  ],
+  "problem": {
+    "id": "k-limited-packing",
+    "name": "k-Limited Packing",
+    "parameter": 2,
+    "moves": {
+      "rule": "jumping",
+      "bound": 7
+    }
+  }
+}

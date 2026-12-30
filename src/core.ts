@@ -115,6 +115,7 @@ export function createTokenReconfigurationApp({
     tokens: initialTokens,
     initialParameter,
     problem: initialProblem,
+    initialMoves,
     onProblemChange,
     onMovesChange,
 }: TokenReconfigurationAppConfig): TokenReconfigurationApp {
@@ -137,7 +138,7 @@ export function createTokenReconfigurationApp({
     let height = 0;
 
     const graph = createGraph(nodes, links, initialTokens, initialParameter, initialProblem.rules, width, height);
-    graph.moves = createMoveModel(initialProblem, "sliding", graph.tokens.length);
+    graph.moves = createMoveModel(initialProblem, initialMoves?.rule ?? "sliding", graph.tokens.length, initialMoves?.bound);
 
     const graphNodes: ForceNodeDatum[] = graph.nodes as ForceNodeDatum[];
     const graphLinks: ForceLinkDatum[] = graph.links as ForceLinkDatum[];
